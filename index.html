@@ -332,20 +332,41 @@
               <span>✨</span> Gemini AI 智慧引擎設定
             </span>
             <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-[9px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold hover:bg-amber-600 transition-colors">
-              申請金鑰 ↗
+              申請新金鑰 ↗
             </a>
           </div>
-          <div class="space-y-1.5">
-            <label class="text-[10px] text-stone-500 block font-bold">Gemini API Key (僅儲存於本機瀏覽器，不會寫入原始碼)</label>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-[10px]">
+              <label class="text-stone-500 font-bold">Gemini API Key（僅存於本機瀏覽器）</label>
+              <span :class="aiEngineBadgeClass" class="px-2 py-0.5 rounded-full text-[9px] font-black">{{ aiEngineBadgeText }}</span>
+            </div>
             <div class="flex gap-1.5">
-              <input v-model="geminiApiKey" @change="saveGlobalSettings" type="password" placeholder="貼上新的 AIzaSy... 金鑰" 
+              <input v-model="geminiApiKey" @input="onGeminiKeyInput" @change="saveGlobalSettings" type="password" placeholder="貼上 Google AI Studio 的 AIzaSy... 新金鑰" 
                      class="flex-1 text-[11px] px-3 py-2 rounded-xl bg-white border border-stone-200 focus:outline-none focus:ring-1 focus:ring-jp-accent font-mono">
               <button @click="testGeminiConnection" :disabled="aiLoading" class="px-3 py-2 bg-jp-dark hover:bg-black text-white rounded-xl text-[10px] font-bold shrink-0 disabled:opacity-50">
-                測試連線
+                {{ aiLoading ? '測試中' : '測試連線' }}
               </button>
             </div>
+            <div class="flex items-center justify-between gap-2 text-[10px]">
+              <label class="text-stone-500 font-bold shrink-0">模型策略：</label>
+              <select v-model="selectedGeminiModel" @change="saveGlobalSettings"
+                      class="flex-1 px-2 py-1.5 rounded-xl bg-white border border-stone-200 text-[10px] font-bold text-jp-dark focus:outline-none focus:ring-1 focus:ring-jp-accent">
+                <option value="auto">自動偵測最佳可用 Flash 模型（推薦）</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（快速省額度）</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash（最新旗艦推理）</option>
+                <option value="gemini-3.6-flash">gemini-3.6-flash（穩定版）</option>
+                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（舊金鑰相容）</option>
+                <option value="gemini-3-flash-preview">gemini-3-flash-preview（預覽版）</option>
+              </select>
+            </div>
+            <div v-if="aiLastError" class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[9px] text-rose-700 font-bold leading-relaxed">
+              ❌ 最近一次錯誤：{{ aiLastError }}
+            </div>
+            <div v-else-if="aiActiveModel && aiStatus === 'connected'" class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[9px] text-emerald-700 font-bold">
+              ✅ 目前連線模型：<code>{{ aiActiveModel }}</code>（已支援多景點解析與聯網查證避雷）
+            </div>
             <p class="text-[9px] text-stone-500 leading-relaxed">
-              🔒 <b>安全防護</b>：原始碼已完全清空預設金鑰以通過 GitHub 安全掃描；您輸入的金鑰只會加密保存在您個人裝置的瀏覽器中。
+              🔒 <b>安全提醒</b>：先前尾碼 <code>hvZu9c</code> 的舊金鑰因曾公開上傳至 GitHub，可能已被 Google 停用。請重新申請新金鑰並貼於此處（不會寫入原始碼）。
             </p>
           </div>
         </div>
@@ -453,37 +474,50 @@
       <!-- AI 智慧行程讀取欄 -->
       <div class="px-5 py-2.5 bg-jp-yellow/20 border-t border-jp-sand/30 relative">
         <div class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-1.5 text-[10px] font-black text-jp-accent uppercase tracking-wider">
-              <svg class="w-3.5 h-3.5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
-              Gemini AI 快速排程與智慧避雷
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[10px] font-black text-jp-accent uppercase tracking-wider truncate">
+              <svg class="w-3.5 h-3.5 animate-pulse shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+              <span class="truncate">Gemini AI 快速排程與智慧避雷</span>
             </div>
-            <span class="text-[9px] text-jp-accent flex items-center gap-1 font-bold" v-if="aiLoading">
-              <svg class="animate-spin h-3 w-3 text-jp-accent" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              AI 辨識中...
-            </span>
+            <button @click="openAiSettings" :class="aiEngineBadgeClass" class="shrink-0 text-[9px] px-2 py-0.5 rounded-full font-black transition-all active:scale-95 flex items-center gap-1" title="點擊設定或檢查 Gemini API 金鑰">
+              <span>{{ aiEngineBadgeText }}</span>
+            </button>
           </div>
+
           <div class="flex gap-2">
             <input v-model="aiInput" type="text" 
                    :disabled="aiLoading"
-                   placeholder="例: 下午2點半去外灘拍東方明珠" 
+                   placeholder="例: 早上外灘、中午小楊生煎、下午豫園" 
                    @keyup.enter="parseAI"
                    class="flex-1 text-xs px-3 py-2 rounded-xl border border-stone-200 bg-white/90 focus:ring-1 focus:ring-jp-accent focus:outline-none disabled:opacity-50 font-medium placeholder-stone-400 shadow-inner">
             <button @click="parseAI" 
                     :disabled="aiLoading"
-                    class="bg-jp-accent hover:bg-jp-accent/90 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1 transition-all active:scale-95">
-              辨識
+                    class="bg-jp-accent hover:bg-jp-accent/90 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1 transition-all active:scale-95 shrink-0 disabled:opacity-60">
+              <svg v-if="aiLoading" class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span>{{ aiLoading ? '分析中' : '辨識' }}</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <button @click="openLongTextModal" :disabled="aiLoading" class="text-[9px] bg-white/90 hover:bg-amber-50 text-jp-dark border border-jp-sand px-2.5 py-1 rounded-full font-extrabold shrink-0 transition-all active:scale-95 disabled:opacity-50">
+              📝 長文/多日拆解
+            </button>
+            <button @click="runAiItineraryAudit" :disabled="aiAuditLoading" class="text-[9px] bg-white/90 hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-full font-extrabold shrink-0 transition-all active:scale-95 disabled:opacity-50">
+              {{ aiAuditLoading ? '健檢中...' : '🛡️ AI 避雷健檢' }}
+            </button>
+            <button @click="suggestNearbyWithAI" :disabled="aiSuggestLoading" class="text-[9px] bg-white/90 hover:bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-1 rounded-full font-extrabold shrink-0 transition-all active:scale-95 disabled:opacity-50">
+              {{ aiSuggestLoading ? '推薦中...' : '💡 AI 順路推薦' }}
             </button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 🚀 行程天數欄 -->
-    <div class="px-4 py-3.5 bg-white/95 border-b-2 border-jp-sand/60 sticky top-[152px] z-30 shadow-md transition-all duration-300">
+    <!-- 🚀 行程天數欄（改為隨頁面捲動以避免與頂部 AI 工具列重疊遮擋） -->
+    <div class="px-4 py-3.5 bg-white/95 border-b-2 border-jp-sand/60 relative z-20 shadow-md transition-all duration-300">
       <div class="flex flex-col gap-3">
         
         <div class="flex items-center justify-between">
@@ -793,22 +827,38 @@
                         <span class="truncate">{{ event.location }}</span>
                       </p>
                       <div class="flex items-center gap-1 shrink-0">
-                        <button @click="focusEventOnMap(event, false)" class="text-[8px] bg-jp-cream hover:bg-jp-yellow text-jp-dark border border-jp-sand px-1.5 py-0.5 rounded font-extrabold">
+                        <button @click="focusEventOnMap(event, false)"
+                                class="text-[8px] bg-jp-cream hover:bg-jp-yellow text-jp-dark border border-jp-sand px-1.5 py-0.5 rounded-full font-extrabold transition-all shrink-0"
+                                title="在地圖上聚焦定位">
                           🎯 定位
                         </button>
-                        <button @click="searchNearbyEvent(event)" class="text-[8px] bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded font-extrabold">
+                        <button @click="searchNearbyEvent(event)"
+                                class="text-[8px] bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded-full font-extrabold transition-all shrink-0"
+                                title="搜尋此景點附近美食或景點">
                           🔍 搜附近
                         </button>
                       </div>
                     </div>
                   </div>
-
-                  <div v-if="event.suggestedNotes" class="p-2 bg-amber-50/60 border border-amber-100 rounded-xl relative">
-                    <div class="flex items-center gap-1 text-[8px] font-bold text-amber-700 mb-0.5">
-                      <svg class="w-3 h-3 text-amber-500 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
-                      AI 避雷防坑
+                  <div v-if="event.suggestedNotes" class="p-2 bg-amber-50/60 border border-amber-100 rounded-xl relative space-y-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <div class="flex items-center gap-1 text-[8px] font-bold text-amber-700">
+                        <svg class="w-3 h-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                        <span>AI 避雷防坑</span>
+                      </div>
+                      <button @click="fetchSingleEventAISuggestion(event)" 
+                              :disabled="singleAiLoading === event.id"
+                              class="text-[8px] text-amber-700 hover:text-amber-900 bg-white/80 border border-amber-200 px-1.5 py-0.5 rounded-full font-bold transition-all disabled:opacity-50">
+                        {{ singleAiLoading === event.id ? '查證中...' : '🔄 聯網查證' }}
+                      </button>
                     </div>
                     <p class="text-[9px] text-stone-600 leading-normal">{{ event.suggestedNotes }}</p>
+                    <div v-if="event.suggestedSources && event.suggestedSources.length > 0" class="flex flex-wrap gap-1 pt-0.5">
+                      <a v-for="(src, sIdx) in event.suggestedSources" :key="sIdx" :href="src.url" target="_blank" rel="noopener noreferrer"
+                         class="text-[8px] text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-full hover:underline max-w-[140px] truncate">
+                        🔗 {{ src.title }}
+                      </a>
+                    </div>
                   </div>
                   
                   <div v-else class="flex items-center">
@@ -816,7 +866,7 @@
                             :disabled="singleAiLoading === event.id"
                             class="text-[9px] text-jp-accent font-bold flex items-center gap-0.5 hover:underline disabled:opacity-50">
                       <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
-                      <span>{{ singleAiLoading === event.id ? '建議生成中...' : '生成此地點的 AI 旅遊攻略' }}</span>
+                      <span>{{ singleAiLoading === event.id ? '聯網查證生成中...' : '生成此地點的 AI 避雷攻略' }}</span>
                     </button>
                   </div>
 
@@ -1286,6 +1336,157 @@
       </div>
     </div>
 
+    <!-- Modal: AI 辨識結果預覽與確認視窗 -->
+    <div v-if="showAiPreviewModal" class="fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl max-h-[88vh] overflow-y-auto border border-jp-sand">
+        <div class="flex items-center justify-between border-b pb-2.5 border-stone-100">
+          <div class="min-w-0 pr-2">
+            <h3 class="font-black text-jp-dark text-sm flex items-center gap-1.5">
+              <span>✨</span> AI 景點分辨與避雷預覽
+            </h3>
+            <p class="text-[9px] font-bold mt-0.5 flex items-center gap-1.5">
+              <span v-if="aiPreviewEngine === 'gemini'" class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+                🟢 Gemini 真實引擎 ({{ aiPreviewModel }})
+              </span>
+              <span v-else class="text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full">
+                🟠 離線拆解備援（非 Gemini）
+              </span>
+            </p>
+          </div>
+          <button @click="closeAiPreviewModal" class="p-1.5 hover:bg-stone-100 rounded-full shrink-0">
+            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <div v-if="aiPreviewError" class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-[10px] text-rose-800 space-y-1.5">
+          <div class="font-black">⚠️ 本次未成功呼叫 Gemini API：</div>
+          <p class="leading-relaxed">{{ aiPreviewError }}</p>
+          <button @click="closeAiPreviewModal(); openAiSettings();" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[9px] font-black transition-all">
+            ⚙️ 立即前往設定 / 檢查金鑰
+          </button>
+        </div>
+
+        <div v-if="aiPreviewNote" class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[10px] text-amber-900 font-bold leading-relaxed">
+          💡 {{ aiPreviewNote }}
+        </div>
+
+        <div class="space-y-2.5 max-h-[46vh] overflow-y-auto pr-0.5">
+          <div v-for="(item, i) in aiPreviewItems" :key="i"
+               :class="item.selected ? 'bg-jp-cream/60 border-jp-accent/60' : 'bg-stone-50 border-stone-200 opacity-60'"
+               class="p-3 rounded-2xl border space-y-2 transition-all">
+            <div class="flex items-start gap-2">
+              <input type="checkbox" v-model="item.selected" class="mt-0.5 rounded text-jp-accent border-stone-300">
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <select v-model.number="item.day" class="text-[9px] font-black bg-jp-yellow/80 text-jp-dark rounded-lg px-1.5 py-0.5 border border-jp-accent/30">
+                    <option v-for="d in Math.max(daysCount, item.day)" :key="d" :value="d">Day {{ d }}</option>
+                  </select>
+                  <input v-model="item.time" type="time" class="text-[9px] font-black bg-white border border-stone-200 rounded-lg px-1.5 py-0.5 text-jp-dark">
+                  <span :class="['text-[8px] font-black px-1.5 py-0.5 rounded-md', getCatColor(item.category)]">{{ item.category }}</span>
+                  <span v-if="isPossibleDuplicate(item)" class="text-[8px] font-black px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 border border-rose-200">⚠️ 疑似重複</span>
+                </div>
+                <input v-model="item.title" type="text" class="w-full text-xs font-black text-jp-dark bg-white/80 px-2 py-1 rounded-lg border border-stone-200">
+                <p class="text-[9px] text-stone-500 truncate">📍 {{ item.location }} ({{ Number(item.lat || 0).toFixed(3) }}, {{ Number(item.lng || 0).toFixed(3) }})</p>
+                <p v-if="item.suggestedNotes" class="text-[9px] text-amber-800 bg-amber-50 border border-amber-200/70 p-1.5 rounded-lg leading-relaxed">
+                  🛡️ {{ item.suggestedNotes }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-100">
+          <button @click="closeAiPreviewModal" class="py-2.5 bg-stone-100 rounded-xl text-xs font-bold text-stone-500">取消</button>
+          <button @click="confirmAddAiPreview" :disabled="!aiPreviewItems.some(x => x.selected)"
+                  class="py-2.5 bg-jp-accent hover:bg-jp-accent/90 text-white rounded-xl text-xs font-black shadow-sm disabled:opacity-40">
+            確認加入 ({{ aiPreviewItems.filter(x => x.selected).length }} 項)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: 長文 / 多日行程攻略拆解視窗 -->
+    <div v-if="showLongTextModal" class="fixed inset-0 z-[115] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl border border-jp-sand">
+        <div class="flex items-center justify-between border-b pb-2.5 border-stone-100">
+          <h3 class="font-black text-jp-dark text-sm flex items-center gap-1.5">
+            <span>📝</span> 長文 / 多日攻略智慧拆解
+          </h3>
+          <button @click="showLongTextModal = false" class="p-1.5 hover:bg-stone-100 rounded-full">
+            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-[10px]">
+          <span class="text-stone-500 font-bold">貼上小紅書攻略、LINE 討論或部落格段落：</span>
+          <button @click="fillLongTextExample" class="text-jp-accent font-extrabold hover:underline">填入範例</button>
+        </div>
+        <textarea v-model="aiLongTextInput" rows="7" placeholder="例：&#10;Day 1 早上10點抵達上海虹橋站，中午去靜安寺吃素麵，下午武康路Citywalk，晚上外灘看夜景&#10;Day 2 全天上海迪士尼，記得早鳥入園"
+                  class="w-full text-xs p-3 rounded-2xl bg-jp-cream/60 border border-stone-200 focus:outline-none focus:ring-1 focus:ring-jp-accent leading-relaxed"></textarea>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button @click="showLongTextModal = false" class="py-2.5 bg-stone-100 rounded-xl text-xs font-bold text-stone-500">取消</button>
+          <button @click="parseLongTextAI" :disabled="aiLoading || !aiLongTextInput.trim()"
+                  class="py-2.5 bg-jp-accent hover:bg-jp-accent/90 text-white rounded-xl text-xs font-black shadow-sm disabled:opacity-40">
+            {{ aiLoading ? 'AI 拆解中...' : '✨ 開始智慧拆解' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: AI 行程避雷健檢報告 -->
+    <div v-if="showAiAuditModal" class="fixed inset-0 z-[115] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto border border-jp-sand">
+        <div class="flex items-center justify-between border-b pb-2.5 border-stone-100">
+          <h3 class="font-black text-jp-dark text-sm flex items-center gap-1.5">
+            <span>🛡️</span> AI 行程避雷健檢報告
+          </h3>
+          <button @click="showAiAuditModal = false" class="p-1.5 hover:bg-stone-100 rounded-full">
+            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <div v-if="aiAuditLoading" class="py-8 text-center text-xs text-jp-accent font-bold animate-pulse">
+          正在核對各天實際星期幾、休館日、動線折返與用餐空檔...
+        </div>
+
+        <div v-else-if="aiAuditResult" class="space-y-3">
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-jp-dark to-stone-800 text-white flex items-center justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-[9px] text-jp-yellow font-bold uppercase tracking-wider">行程順暢度與風險評分</div>
+              <p class="text-[11px] font-bold leading-snug">{{ aiAuditResult.summary }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-lg font-black text-jp-yellow shrink-0">
+              {{ aiAuditResult.score }}
+            </div>
+          </div>
+
+          <div v-if="aiAuditResult.warnings && aiAuditResult.warnings.length > 0" class="space-y-2">
+            <div v-for="(w, idx) in aiAuditResult.warnings" :key="idx"
+                 :class="w.severity === 'high' ? 'bg-rose-50 border-rose-200 text-rose-900' : (w.severity === 'medium' ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-sky-50 border-sky-200 text-sky-900')"
+                 class="p-3 rounded-2xl border space-y-1 text-[10px]">
+              <div class="font-black flex items-center gap-1.5">
+                <span>{{ w.severity === 'high' ? '🚨' : (w.severity === 'medium' ? '⚠️' : 'ℹ️') }}</span>
+                <span v-if="w.day" class="bg-white/70 px-1.5 py-0.5 rounded text-[8px]">Day {{ w.day }}</span>
+                <span>{{ w.title }}</span>
+              </div>
+              <p class="leading-relaxed opacity-90">{{ w.issue }}</p>
+              <p v-if="w.suggestion" class="font-bold pt-0.5">👉 建議：{{ w.suggestion }}</p>
+            </div>
+          </div>
+
+          <div v-else class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center">
+            🎉 很棒！目前沒有偵測到明顯的休館或折返跑風險。
+          </div>
+
+          <button @click="batchFillMissingAiNotes" :disabled="aiBatchFillLoading"
+                  class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black shadow-sm transition-all disabled:opacity-50">
+            {{ aiBatchFillLoading ? `聯網補齊中 (${aiBatchFillProgress})...` : '🪄 一鍵補齊所有缺少的 AI 避雷攻略' }}
+          </button>
+        </div>
+
+        <button @click="showAiAuditModal = false" class="w-full py-2 bg-stone-100 rounded-xl text-xs font-bold text-stone-500">關閉報告</button>
+      </div>
+    </div>
+
     <!-- 底部導航欄 -->
     <nav class="absolute bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-jp-sand/60 px-4 py-3 flex justify-around items-center shadow-[0_-4px_24px_rgba(0,0,0,0.04)]">
       <button @click="setTab('itinerary')" :class="currentTab === 'itinerary' && activeDay !== 'todo' ? 'text-jp-accent scale-105' : 'text-stone-400 hover:text-jp-dark'" class="flex flex-col items-center gap-1 transition-all">
@@ -1333,29 +1534,31 @@
     const defaultApiKey = ""; 
     const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 
-    // 超強健日期格式相容解析器
+    // 統一將 Date 物件或日期字串轉為 YYYY-MM-DD 格式，避免時區偏差與 Invalid Date
     const formatToYYYYMMDD = (val) => {
-      if (!val) return "2026-06-17";
-      let parsedVal = val;
-      if (typeof val === 'number' || (!isNaN(val) && !isNaN(parseFloat(val)))) {
-        parsedVal = Number(val);
+      if (!val) return "";
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const y = val.getFullYear();
+        const m = String(val.getMonth() + 1).padStart(2, "0");
+        const d = String(val.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
       }
-      if (typeof parsedVal === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsedVal)) {
-        return parsedVal;
+      const str = String(val).trim();
+      const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${String(isoMatch[2]).padStart(2, "0")}-${String(isoMatch[3]).padStart(2, "0")}`;
       }
-      try {
-        const d = new Date(parsedVal);
-        if (!isNaN(d.getTime())) {
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, '0');
-          const dd = String(d.getDate()).padStart(2, '0');
-          return `${yyyy}-${mm}-${dd}`;
-        }
-      } catch (e) {}
-      return "2026-06-17";
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, "0");
+        const d = String(parsed.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+      return str;
     };
 
-    // 智慧雙引擎本地備援解析器（自動拆解時間、提取真實地名並連線 OpenStreetMap 抓取真實座標）
+    // 升級版離線多景點備援解析器（支援逗號/頓號/連接詞拆解，但明確標記為離線備援非 Gemini）
     const smartLocalSemanticParser = async (prompt, isJson) => {
       const text = (prompt || "").trim();
       if (!isJson) {
@@ -1364,66 +1567,88 @@
         return "建議提前確認營業時間與預約規定，並搭配地圖規劃順路交通。";
       }
 
-      let parsedTime = "12:00";
-      const timeMatch = text.match(/(上午|早上|中午|下午|晚上|傍晚)?\s*(\d{1,2})\s*[點時:]\s*(\d{1,2}|半)?/);
-      if (timeMatch) {
-        const period = timeMatch[1] || "";
-        let hours = parseInt(timeMatch[2], 10);
-        let minutes = "00";
-        if (timeMatch[3] === "半") minutes = "30";
-        else if (timeMatch[3]) minutes = String(timeMatch[3]).padStart(2, "0");
+      const segments = text
+        .split(/(?:[、,，;；\n]+|(?:然後|接著|再去|再吃|最後去))/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const rawParts = segments.length > 0 ? segments : [text];
+      const parsedEvents = [];
+      let rollingMinutes = 9 * 60 + 30;
 
-        if ((period === "下午" || period === "晚上" || period === "傍晚") && hours < 12) {
-          hours += 12;
-        } else if (period === "中午" && hours < 11) {
-          hours += 12;
+      for (const part of rawParts.slice(0, 8)) {
+        let dayNum = null;
+        const dayMatch = part.match(/(?:Day|day|DAY|第)\s*(\d{1,2})\s*(?:天|日)?/);
+        if (dayMatch) dayNum = Math.max(1, parseInt(dayMatch[1], 10));
+
+        let parsedTime = null;
+        const timeMatch = part.match(/(上午|早上|中午|下午|晚上|傍晚)?\s*(\d{1,2})\s*[點時:]\s*(\d{1,2}|半)?/);
+        if (timeMatch) {
+          const period = timeMatch[1] || "";
+          let hours = parseInt(timeMatch[2], 10);
+          let minutes = "00";
+          if (timeMatch[3] === "半") minutes = "30";
+          else if (timeMatch[3]) minutes = String(timeMatch[3]).padStart(2, "0");
+          if ((period === "下午" || period === "晚上" || period === "傍晚") && hours < 12) hours += 12;
+          else if (period === "中午" && hours < 11) hours += 12;
+          parsedTime = `${String(Math.min(23, hours)).padStart(2, "0")}:${minutes}`;
+          rollingMinutes = Math.min(23, hours) * 60 + parseInt(minutes, 10) + 120;
+        } else {
+          if (/早上|上午/.test(part)) rollingMinutes = 9 * 60 + 30;
+          else if (/中午|午餐/.test(part)) rollingMinutes = 12 * 60;
+          else if (/下午/.test(part)) rollingMinutes = Math.max(rollingMinutes, 14 * 60 + 30);
+          else if (/傍晚|晚餐/.test(part)) rollingMinutes = Math.max(rollingMinutes, 18 * 60);
+          else if (/晚上/.test(part)) rollingMinutes = Math.max(rollingMinutes, 19 * 60 + 30);
+          const hh = String(Math.min(23, Math.floor(rollingMinutes / 60))).padStart(2, "0");
+          const mm = String(rollingMinutes % 60).padStart(2, "0");
+          parsedTime = `${hh}:${mm}`;
+          rollingMinutes = Math.min(23 * 60, rollingMinutes + 120);
         }
-        parsedTime = `${String(Math.min(23, hours)).padStart(2, "0")}:${minutes}`;
+
+        let cleanPlace = part
+          .replace(/(?:Day|day|DAY|第)\s*\d{1,2}\s*(?:天|日)?/g, "")
+          .replace(/(上午|早上|中午|下午|晚上|傍晚)?\s*\d{1,2}\s*[點時:]\s*(\d{1,2}|半)?\s*(分)?/g, "")
+          .replace(/(上午|早上|中午|下午|晚上|傍晚)/g, "")
+          .replace(/^(要去|想去|去|到|前往|安排|參觀|吃|逛|拍|再)+/g, "")
+          .trim();
+        if (!cleanPlace) continue;
+
+        let category = "景點";
+        if (/(吃|餐|麵|飯|咖啡|茶|火鍋|料理|小吃|美食|早餐|午餐|晚餐|生煎|小籠)/.test(part)) category = "餐飲";
+        else if (/(高鐵|地鐵|機場|車站|搭車|轉車|航班|飛機)/.test(part)) category = "交通";
+        else if (/(飯店|酒店|民宿|入住|退房|住宿)/.test(part)) category = "住宿";
+        else if (/(體驗|表演|秀|樂園|迪士尼|環球|漂流)/.test(part)) category = "活動";
+
+        let lat = 25.0330;
+        let lng = 121.5654;
+        let resolvedLocation = cleanPlace;
+
+        try {
+          const searchKeyword = cleanPlace.split(/[拍看吃買逛]/)[0].trim() || cleanPlace;
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchKeyword)}&limit=1`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.length > 0) {
+              lat = parseFloat(data[0].lat);
+              lng = parseFloat(data[0].lon);
+              const addrParts = (data[0].display_name || "").split(",");
+              resolvedLocation = addrParts.slice(0, 2).join(", ").trim() || cleanPlace;
+            }
+          }
+        } catch (e) {}
+
+        parsedEvents.push({
+          day: dayNum,
+          time: parsedTime,
+          title: cleanPlace,
+          location: resolvedLocation,
+          category,
+          suggestedNotes: `離線備援提示：請確認「${cleanPlace}」開放時間與交通動線。填入 Gemini 金鑰可獲得聯網避雷攻略！`,
+          lat,
+          lng
+        });
       }
 
-      let cleanPlace = text
-        .replace(/(上午|早上|中午|下午|晚上|傍晚)?\s*\d{1,2}\s*[點時:]\s*(\d{1,2}|半)?\s*(分)?/g, "")
-        .replace(/^(要去|想去|去|到|前往|安排|參觀|吃|逛|拍)+/g, "")
-        .trim();
-      if (!cleanPlace) cleanPlace = "精選探索景點";
-
-      let category = "景點";
-      if (/(吃|餐|麵|飯|咖啡|茶|火鍋|料理|小吃|美食|早餐|午餐|晚餐)/.test(text)) category = "餐飲";
-      else if (/(高鐵|地鐵|機場|車站|搭車|轉車|航班|飛機)/.test(text)) category = "交通";
-      else if (/(飯店|酒店|民宿|入住|退房|住宿)/.test(text)) category = "住宿";
-      else if (/(體驗|表演|秀|樂園|迪士尼|環球|漂流)/.test(text)) category = "活動";
-
-      let lat = 25.0330;
-      let lng = 121.5654;
-      let resolvedLocation = cleanPlace;
-
-      try {
-        const searchKeyword = cleanPlace.split(/[拍看吃買逛]/)[0].trim() || cleanPlace;
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchKeyword)}&limit=1`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.length > 0) {
-            lat = parseFloat(data[0].lat);
-            lng = parseFloat(data[0].lon);
-            const parts = (data[0].display_name || "").split(",");
-            resolvedLocation = parts.slice(0, 2).join(", ").trim() || cleanPlace;
-          }
-        }
-      } catch (e) {}
-
-      return JSON.stringify({
-        events: [
-          {
-            time: parsedTime,
-            title: cleanPlace,
-            location: resolvedLocation,
-            category: category,
-            suggestedNotes: `建議提前確認「${cleanPlace}」開放時間與交通動線，避開尖峰人潮。`,
-            lat: lat,
-            lng: lng
-          }
-        ]
-      });
+      return JSON.stringify({ events: parsedEvents });
     };
 
     createApp({
@@ -1455,11 +1680,41 @@
         const deletedItemIds = ref([]);
 
         // AI 與定位載入狀態
+        const GEMINI_MODEL_CANDIDATES = [
+          "gemini-3.5-flash-lite",
+          "gemini-3.8-flash",
+          "gemini-3.6-flash",
+          "gemini-2.5-flash-lite",
+          "gemini-3-flash-preview"
+        ];
         const aiInput = ref("");
         const aiLoading = ref(false);
         const singleAiLoading = ref(null);
         const smartSortLoading = ref(false);
+        const aiSuggestLoading = ref(false);
+        const aiAuditLoading = ref(false);
+        const aiBatchFillLoading = ref(false);
+        const aiBatchFillProgress = ref("");
         const geoLoading = ref(false);
+
+        const selectedGeminiModel = ref("auto");
+        const aiActiveModel = ref("");
+        const aiStatus = ref("nokey"); // 'nokey' | 'ready' | 'connected' | 'error'
+        const aiLastError = ref("");
+
+        // AI 預覽、長文拆解、避雷健檢彈窗狀態
+        const showAiPreviewModal = ref(false);
+        const aiPreviewEngine = ref("gemini");
+        const aiPreviewModel = ref("");
+        const aiPreviewError = ref("");
+        const aiPreviewNote = ref("");
+        const aiPreviewItems = ref([]);
+
+        const showLongTextModal = ref(false);
+        const aiLongTextInput = ref("");
+
+        const showAiAuditModal = ref(false);
+        const aiAuditResult = ref(null);
 
         // 清單與行程資料
         const todos = ref([]);
@@ -1920,34 +2175,38 @@
             }
           };
 
-          const currentStyle = tileConfigs[mapTileStyle.value] ? mapTileStyle.value : 'arcgis';
-          const fallbackStyle = currentStyle === 'arcgis' ? 'amap' : 'arcgis';
+          const selectedTile = tileConfigs[mapTileStyle.value] || tileConfigs.arcgis;
+          let activeTileLayer = L.tileLayer(selectedTile.url, {
+            attribution: selectedTile.attr,
+            maxZoom: 18
+          }).addTo(mapInstance);
 
-          let activeTileLayer = L.tileLayer(tileConfigs[currentStyle].url, {
-            maxZoom: 18,
-            attribution: tileConfigs[currentStyle].attr
-          });
-
-          let errorCount = 0;
+          // 底圖載入失敗時自動切換至 OpenStreetMap 備援圖層（避免空白地圖）
+          let tileErrorCount = 0;
+          let usedTileFallback = false;
           activeTileLayer.on('tileerror', () => {
-            errorCount++;
-            if (errorCount >= 2 && mapInstance && !mapInstance._backupTileLoaded) {
-              mapInstance._backupTileLoaded = true;
-              mapInstance.removeLayer(activeTileLayer);
-              L.tileLayer(tileConfigs[fallbackStyle].url, {
-                maxZoom: 18,
-                attribution: tileConfigs[fallbackStyle].attr
+            tileErrorCount++;
+            if (!usedTileFallback && tileErrorCount >= 4 && mapInstance) {
+              usedTileFallback = true;
+              try { mapInstance.removeLayer(activeTileLayer); } catch (e) {}
+              activeTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap',
+                maxZoom: 18
               }).addTo(mapInstance);
             }
           });
 
-          activeTileLayer.addTo(mapInstance);
+          mapInstance._markerGroup = L.layerGroup().addTo(mapInstance);
+          mapInstance._routeGroup = L.layerGroup().addTo(mapInstance);
 
-          L.control.zoom({ position: 'topright' }).addTo(mapInstance);
           drawMapMarkers();
           renderSearchPinsOnMap();
 
-          if (typeof ResizeObserver !== 'undefined' && !mapResizeObserver) {
+          // 監聽容器尺寸變化（展開地圖或關閉大廳彈窗後自動重算圖磚尺寸）
+          if (mapResizeObserver) {
+            try { mapResizeObserver.disconnect(); } catch (e) {}
+          }
+          if (typeof ResizeObserver !== 'undefined') {
             mapResizeObserver = new ResizeObserver(() => {
               if (mapInstance) mapInstance.invalidateSize();
             });
@@ -1956,258 +2215,382 @@
 
           setTimeout(() => {
             if (mapInstance) mapInstance.invalidateSize();
-          }, 150);
-          setTimeout(() => {
-            if (mapInstance) mapInstance.invalidateSize();
-          }, 500);
+          }, 250);
         };
 
+        // 轉義 Popup HTML 避免景點名稱含特殊符號時破壞標記結構
+        const escapePopupHtml = (str) => String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+        // 繪製地圖路線與高對比立體水滴路標（全天數模式分色、單日模式順序連線）
         const drawMapMarkers = () => {
           if (!mapInstance) return;
-          mapMarkers.forEach(m => mapInstance.removeLayer(m));
+          if (!mapInstance._markerGroup) mapInstance._markerGroup = L.layerGroup().addTo(mapInstance);
+          if (!mapInstance._routeGroup) mapInstance._routeGroup = L.layerGroup().addTo(mapInstance);
+
+          mapInstance._markerGroup.clearLayers();
+          mapInstance._routeGroup.clearLayers();
           mapMarkers = [];
 
-          const targetEvents = dailyEvents.value.filter(e => e.lat && e.lng);
-          if (targetEvents.length === 0) return;
+          const validEvents = dailyEvents.value.filter(ev => {
+            const lat = Number(ev.lat);
+            const lng = Number(ev.lng);
+            return ev.lat !== null && ev.lat !== undefined && ev.lat !== "" &&
+                   ev.lng !== null && ev.lng !== undefined && ev.lng !== "" &&
+                   !isNaN(lat) && !isNaN(lng);
+          });
 
-          const dayColors = ['#E11D48', '#059669', '#2563EB', '#D97706', '#7C3AED', '#DB2777', '#0D9488'];
-          const polylineCoords = [];
+          if (validEvents.length === 0) return;
 
-          targetEvents.forEach((ev, idx) => {
+          const dayColors = ['#D4A373', '#0D9488', '#4F46E5', '#E11D48', '#0284C7', '#65A30D', '#9333EA', '#EA580C'];
+          const isAllMode = activeDay.value === 'all';
+          const boundsCoords = [];
+
+          // 依模式繪製路線（全天數模式依各天分別連線，避免跨日錯連）
+          if (isAllMode) {
+            const grouped = new Map();
+            validEvents.forEach(ev => {
+              const d = Math.max(1, Number(ev.day) || 1);
+              if (!grouped.has(d)) grouped.set(d, []);
+              grouped.get(d).push([Number(ev.lat), Number(ev.lng)]);
+            });
+            grouped.forEach((coords, d) => {
+              if (coords.length >= 2) {
+                const color = dayColors[(d - 1) % dayColors.length];
+                L.polyline(coords, { color: '#FFFFFF', weight: 6, opacity: 0.9 }).addTo(mapInstance._routeGroup);
+                L.polyline(coords, { color, weight: 3.5, opacity: 0.95, dashArray: '7, 6' }).addTo(mapInstance._routeGroup);
+              }
+            });
+          } else {
+            const routeCoords = validEvents.map(ev => [Number(ev.lat), Number(ev.lng)]);
+            if (routeCoords.length >= 2) {
+              L.polyline(routeCoords, { color: '#FFFFFF', weight: 6, opacity: 0.9 }).addTo(mapInstance._routeGroup);
+              L.polyline(routeCoords, { color: '#C2410C', weight: 3.5, opacity: 0.95, dashArray: '7, 6' }).addTo(mapInstance._routeGroup);
+            }
+          }
+
+          validEvents.forEach((ev, idx) => {
+            const lat = Number(ev.lat);
+            const lng = Number(ev.lng);
             const isFocused = focusedEventId.value === ev.id;
-            const pinColor = activeDay.value === 'all'
-              ? dayColors[(ev.day - 1) % dayColors.length]
-              : (isFocused ? '#E11D48' : (idx === 0 ? '#E11D48' : '#D97706'));
-            const badgeText = activeDay.value === 'all' ? `D${ev.day}` : `${idx + 1}`;
-            const shortTitle = ev.title.length > 9 ? ev.title.slice(0, 9) + '…' : ev.title;
+            const pinColor = isAllMode
+              ? dayColors[(Math.max(1, Number(ev.day) || 1) - 1) % dayColors.length]
+              : (isFocused ? '#1E1C1A' : '#D4A373');
+            const badgeText = isAllMode ? `D${ev.day}` : `${idx + 1}`;
+            const rawTitle = String(ev.title || "景點");
+            const shortName = rawTitle.length > 8 ? rawTitle.slice(0, 8) + '…' : rawTitle;
 
             const pinHtml = `
               <div class="map-pin-container ${isFocused ? 'map-pin-focused' : ''}">
                 ${isFocused ? '<div class="map-pin-pulse"></div>' : ''}
-                <svg class="map-pin-svg" width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg class="map-pin-svg" width="34" height="42" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M18 1C8.611 1 1 8.611 1 18C1 29.5 18 43 18 43C18 43 35 29.5 35 18C35 8.611 27.389 1 18 1Z" fill="${pinColor}" stroke="#FFFFFF" stroke-width="2.5"/>
                   <circle cx="18" cy="17" r="10.5" fill="#FFFFFF"/>
-                  <text x="18" y="21" text-anchor="middle" fill="${pinColor}" font-size="11" font-weight="900" font-family="sans-serif">${badgeText}</text>
+                  <text x="18" y="21" text-anchor="middle" fill="${pinColor}" font-size="${badgeText.length > 2 ? '9' : '11'}" font-weight="900" font-family="sans-serif">${badgeText}</text>
                 </svg>
-                <div class="map-pin-label" style="border-color:${pinColor};${isFocused ? 'background:#4A443F;color:#F3E5C8;' : ''}">${idx + 1}. ${shortTitle}</div>
+                <div class="map-pin-label" style="border-color:${pinColor}">${escapePopupHtml(shortName)}</div>
               </div>
             `;
 
-            const numIcon = L.divIcon({
+            const icon = L.divIcon({
               className: 'custom-map-pin',
               html: pinHtml,
               iconSize: [0, 0],
               iconAnchor: [0, 0]
             });
 
-            const m = L.marker([ev.lat, ev.lng], { icon: numIcon, zIndexOffset: (isFocused ? 3000 : 1000) - idx })
-              .addTo(mapInstance)
-              .bindPopup(`<div class="text-xs font-sans p-1"><b>Day ${ev.day} · ${ev.time} ${ev.title}</b><br/><span class="text-stone-500">${ev.location}</span></div>`);
+            const popupHtml = `
+              <div class="text-xs font-sans p-1">
+                <b>${badgeText} · ${escapePopupHtml(ev.title)}</b><br/>
+                <span class="text-stone-500">🕒 ${escapePopupHtml(ev.time)} ｜ ${escapePopupHtml(ev.location)}</span>
+              </div>
+            `;
 
-            m._eventId = ev.id;
-            m.on('click', () => {
-              focusedEventId.value = ev.id;
-              nextTick(() => {
-                const cardEl = document.getElementById(`event-card-${ev.id}`);
-                if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const marker = L.marker([lat, lng], {
+              icon,
+              zIndexOffset: isFocused ? 1800 : (1000 - idx)
+            })
+              .addTo(mapInstance._markerGroup)
+              .bindPopup(popupHtml)
+              .on('click', () => {
+                focusEventOnMap(ev, true);
               });
-            });
 
-            mapMarkers.push(m);
-            polylineCoords.push([ev.lat, ev.lng]);
+            marker._eventId = ev.id;
+            mapMarkers.push(marker);
+            boundsCoords.push([lat, lng]);
           });
 
-          if (polylineCoords.length > 1) {
-            const routeCasing = L.polyline(polylineCoords, {
-              color: '#FFFFFF',
-              weight: 7,
-              opacity: 0.95
-            }).addTo(mapInstance);
-
-            const routeLine = L.polyline(polylineCoords, {
-              color: '#E11D48',
-              weight: 4,
-              opacity: 0.95,
-              dashArray: '8, 8'
-            }).addTo(mapInstance);
-
-            mapMarkers.push(routeCasing, routeLine);
-          }
-
-          const markersOnly = mapMarkers.filter(m => m instanceof L.Marker);
-          if (markersOnly.length > 0 && !focusedEventId.value) {
-            const group = new L.featureGroup(markersOnly);
-            mapInstance.fitBounds(group.getBounds().pad(0.35), {
-              padding: [45, 45],
-              maxZoom: 15,
-              animate: false
-            });
+          // 未聚焦單一景點時，自動縮放視野涵蓋整條路線
+          if (!focusedEventId.value && boundsCoords.length > 0) {
+            if (boundsCoords.length === 1) {
+              mapInstance.setView(boundsCoords[0], 14, { animate: false });
+            } else {
+              mapInstance.fitBounds(L.latLngBounds(boundsCoords).pad(0.28), { maxZoom: 15, animate: false });
+            }
           }
         };
 
-        const onCurrencyChange = async () => {
-          const target = currentCurrencyObj.value;
-          cnyExchangeRate.value = target.defaultRate;
-          updateAllTwdFromCny();
-          onCalcForeignInput();
-          saveToLocalStorage();
-          if (target.code !== 'TWD') {
-            triggerToast(`已切換主幣別為 ${target.name} (${target.code})`, "info");
-            await fetchLiveExchangeRate();
-          } else {
-            rateLastFetched.value = "基準幣別";
+        // 提示通知系統
+        const toast = ref({ show: false, message: "", type: "info" });
+        let toastTimer = null;
+
+        const triggerToast = (message, type = "info") => {
+          clearTimeout(toastTimer);
+          toast.value = { show: true, message, type };
+          const duration = deletedEvent.value && type === "info" ? 5000 : (type === "error" ? 4200 : 3000);
+          toastTimer = setTimeout(() => {
+            toast.value.show = false;
+          }, duration);
+        };
+
+        // 儲存與載入本機全域設定（API 金鑰、GAS 網址、歷史旅程索引、已刪除黑名單）
+        const GLOBAL_SETTINGS_KEY = "sh_planner_global_settings";
+
+        const saveGlobalSettings = () => {
+          try {
+            const settings = {
+              geminiApiKey: geminiApiKey.value || "",
+              selectedGeminiModel: selectedGeminiModel.value || "auto",
+              aiActiveModel: aiActiveModel.value || "",
+              appsScriptUrl: appsScriptUrl.value || "",
+              autoSyncToGas: Boolean(autoSyncToGas.value),
+              localTripsMeta: Array.isArray(localTripsMeta.value) ? localTripsMeta.value : [],
+              deletedTripIds: Array.isArray(deletedTripIds.value) ? deletedTripIds.value : [],
+              currentTripId: currentTripId.value || ""
+            };
+            localStorage.setItem(GLOBAL_SETTINGS_KEY, JSON.stringify(settings));
+          } catch (e) {}
+        };
+
+        const loadGlobalSettings = () => {
+          try {
+            const raw = localStorage.getItem(GLOBAL_SETTINGS_KEY);
+            if (raw) {
+              const saved = JSON.parse(raw);
+              if (saved.geminiApiKey !== undefined) geminiApiKey.value = String(saved.geminiApiKey);
+              if (saved.selectedGeminiModel) selectedGeminiModel.value = String(saved.selectedGeminiModel);
+              if (saved.aiActiveModel) aiActiveModel.value = String(saved.aiActiveModel);
+              if (saved.appsScriptUrl !== undefined) appsScriptUrl.value = String(saved.appsScriptUrl);
+              if (typeof saved.autoSyncToGas === "boolean") autoSyncToGas.value = saved.autoSyncToGas;
+              if (Array.isArray(saved.localTripsMeta)) localTripsMeta.value = saved.localTripsMeta;
+              if (Array.isArray(saved.deletedTripIds)) deletedTripIds.value = saved.deletedTripIds;
+              if (saved.currentTripId) currentTripId.value = String(saved.currentTripId);
+            }
+          } catch (e) {}
+
+          aiStatus.value = cleanGeminiKey(geminiApiKey.value) ? "ready" : "nokey";
+
+          // 預載上次使用中的本機旅程，讓大廳後方與關閉彈窗後立即有資料
+          if (currentTripId.value) {
+            try {
+              const rawTrip = localStorage.getItem(`sh_planner_trip_${currentTripId.value}`);
+              if (rawTrip) applyTripDataToState(JSON.parse(rawTrip));
+            } catch (e) {}
           }
         };
 
-        const fetchLiveExchangeRate = async () => {
+        // 合併本機與雲端歷史旅程清單並排除刪除黑名單
+        const combinedTripList = computed(() => {
+          const deletedSet = new Set(deletedTripIds.value.map(String));
+          const map = new Map();
+
+          localTripsMeta.value.forEach(item => {
+            if (!item || !item.id || deletedSet.has(String(item.id))) return;
+            map.set(String(item.id), { ...item, id: String(item.id), source: 'local' });
+          });
+
+          cloudTripsMeta.value.forEach(item => {
+            if (!item || !item.id || deletedSet.has(String(item.id))) return;
+            const idStr = String(item.id);
+            if (map.has(idStr)) {
+              const existing = map.get(idStr);
+              const cloudNewer = Number(item.lastUpdated || 0) > Number(existing.lastUpdated || 0);
+              map.set(idStr, {
+                ...(cloudNewer ? item : existing),
+                id: idStr,
+                source: 'both'
+              });
+            } else {
+              map.set(idStr, { ...item, id: idStr, source: 'cloud' });
+            }
+          });
+
+          return Array.from(map.values()).sort((a, b) => Number(b.lastUpdated || 0) - Number(a.lastUpdated || 0));
+        });
+
+        // 同步即時外幣匯率與幣別切換
+        const fetchLiveExchangeRate = async (silent = false) => {
           const code = selectedCurrency.value;
-          if (code === 'TWD') {
+          if (code === "TWD") {
             cnyExchangeRate.value = 1;
-            rateLastFetched.value = "1:1 基準";
+            rateLastFetched.value = "基準幣別";
             updateAllTwdFromCny();
+            onCalcForeignInput();
             saveToLocalStorage();
             return;
           }
+
           rateLoading.value = true;
           try {
-            let liveRate = null;
+            let data = null;
             try {
-              const res1 = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${code.toLowerCase()}.json`);
-              if (res1.ok) {
-                const data1 = await res1.json();
-                const rateVal = data1?.[code.toLowerCase()]?.twd;
-                if (rateVal) liveRate = Number(Number(rateVal).toFixed(4));
-              }
-            } catch (e1) {}
+              const res = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(code)}`);
+              if (res.ok) data = await res.json();
+            } catch (e) {}
 
-            if (!liveRate) {
-              const res2 = await fetch(`https://open.er-api.com/v6/latest/${code}`);
-              if (res2.ok) {
-                const data2 = await res2.json();
-                if (data2?.rates?.TWD) liveRate = Number(Number(data2.rates.TWD).toFixed(4));
-              }
+            if (!data || !data.rates || !data.rates.TWD) {
+              const res2 = await fetch(`https://api.exchangerate-api.com/v4/latest/${encodeURIComponent(code)}`);
+              if (res2.ok) data = await res2.json();
             }
 
-            if (liveRate && liveRate > 0) {
-              cnyExchangeRate.value = liveRate;
+            if (data && data.rates && data.rates.TWD) {
+              const twdRate = Number(data.rates.TWD);
+              cnyExchangeRate.value = twdRate < 0.1
+                ? Number(twdRate.toFixed(5))
+                : twdRate < 1
+                  ? Number(twdRate.toFixed(4))
+                  : Number(twdRate.toFixed(3));
               const now = new Date();
-              rateLastFetched.value = `即時 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+              rateLastFetched.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} 即時`;
               updateAllTwdFromCny();
               onCalcForeignInput();
               saveToLocalStorage();
-              triggerToast(`💱 已同步 ${currentCurrencyObj.value.name} 即時匯率：1 ${code} = ${liveRate} TWD`, "success");
+              if (!silent) triggerToast(`✅ 已更新 ${code} ➔ TWD 即時匯率：${cnyExchangeRate.value}`, "success");
             } else {
-              throw new Error("無法取得有效匯率");
+              throw new Error("未取得 TWD 匯率資料");
             }
-          } catch (e) {
-            rateLastFetched.value = "內建牌價";
-            updateAllTwdFromCny();
-            triggerToast(`⚠️ 無法連線匯率伺服器，已套用參考匯率 (${cnyExchangeRate.value})`, "info");
+          } catch (err) {
+            if (!silent) triggerToast(`⚠️ 即時匯率更新失敗：${err.message}`, "error");
           } finally {
             rateLoading.value = false;
           }
         };
 
-        // 記帳統計與動態旅伴均攤計算屬性
+        const onCurrencyChange = () => {
+          cnyExchangeRate.value = currentCurrencyObj.value.defaultRate || 1;
+          updateAllTwdFromCny();
+          onCalcForeignInput();
+          saveToLocalStorage();
+          fetchLiveExchangeRate(true);
+        };
+
+        // 記帳統計與動態旅伴均攤結算計算屬性
         const filteredBills = computed(() => bills.value);
 
+        const getBillTwdValue = (bill) => {
+          if (bill.amountTwd !== "" && bill.amountTwd !== undefined && bill.amountTwd !== null && !isNaN(Number(bill.amountTwd))) {
+            return Number(bill.amountTwd);
+          }
+          const rate = getRateForCurrency(bill.currency || selectedCurrency.value);
+          return (parseFloat(bill.amount) || 0) * rate;
+        };
+
         const filteredTotalCny = computed(() => {
-          const total = bills.value
+          const sum = bills.value
             .filter(b => (b.currency || selectedCurrency.value) === selectedCurrency.value)
             .reduce((acc, b) => acc + (parseFloat(b.amount) || 0), 0);
-          return ['JPY', 'KRW', 'VND', 'TWD'].includes(selectedCurrency.value)
-            ? Math.round(total).toLocaleString()
-            : total.toFixed(1);
+          return Number(sum.toFixed(2)).toLocaleString();
         });
 
         const filteredTotalTwd = computed(() => {
-          const total = bills.value.reduce((acc, b) => acc + (parseFloat(b.amountTwd) || 0), 0);
-          return Math.round(total).toLocaleString();
+          const sum = bills.value.reduce((acc, b) => acc + getBillTwdValue(b), 0);
+          return Math.round(sum).toLocaleString();
         });
 
         const categoryBreakdown = computed(() => {
-          const totalAll = bills.value.reduce((acc, b) => acc + (parseFloat(b.amountTwd) || 0), 0);
-          if (totalAll <= 0) return [];
-          const map = {};
+          const totals = {};
+          let grandTotal = 0;
+          bills.value.forEach(bill => {
+            const cat = bill.category || "其他";
+            const twd = getBillTwdValue(bill);
+            if (twd <= 0) return;
+            totals[cat] = (totals[cat] || 0) + twd;
+            grandTotal += twd;
+          });
+          if (grandTotal <= 0) return [];
+
           const barColors = {
-            '餐飲': 'bg-orange-400',
             '交通': 'bg-sky-500',
-            '住宿': 'bg-indigo-500',
+            '餐飲': 'bg-orange-400',
             '景點': 'bg-emerald-500',
-            '購物': 'bg-rose-400',
+            '住宿': 'bg-indigo-500',
+            '購物': 'bg-rose-500',
             '其他': 'bg-stone-400'
           };
-          bills.value.forEach(b => {
-            const cat = b.category || '其他';
-            const val = parseFloat(b.amountTwd) || 0;
-            map[cat] = (map[cat] || 0) + val;
-          });
-          return Object.keys(map)
-            .map(cat => ({
-              category: cat,
-              totalTwd: Math.round(map[cat]).toLocaleString(),
-              percent: Math.round((map[cat] / totalAll) * 100),
-              barClass: barColors[cat] || 'bg-jp-accent'
-            }))
-            .sort((a, b) => b.percent - a.percent);
+
+          return Object.entries(totals)
+            .sort((a, b) => b[1] - a[1])
+            .map(([category, val]) => ({
+              category,
+              totalTwd: Math.round(val).toLocaleString(),
+              percent: Math.round((val / grandTotal) * 100),
+              barClass: barColors[category] || 'bg-stone-400'
+            }));
         });
 
-        const dynamicPayerStats = computed(() => {
-          const memberMap = {};
-          companions.value.forEach(name => { memberMap[name] = 0; });
-          let kitty = 0;
-          bills.value.forEach(b => {
-            const val = parseFloat(b.amountTwd) || 0;
-            if (b.payer === "公積金") {
-              kitty += val;
-            } else if (memberMap[b.payer] !== undefined) {
-              memberMap[b.payer] += val;
-            } else if (companions.value.length > 0) {
-              memberMap[companions.value[0]] += val;
+        const computePayerSummary = () => {
+          const activeMembers = Array.isArray(companions.value) && companions.value.length > 0 ? companions.value : ["展源", "恩璩"];
+          const paidMap = {};
+          activeMembers.forEach(name => { paidMap[name] = 0; });
+          let kittyTwd = 0;
+          let totalMemberPaid = 0;
+
+          bills.value.forEach(bill => {
+            const twd = getBillTwdValue(bill);
+            if (bill.payer === "公積金") {
+              kittyTwd += twd;
+            } else {
+              const target = paidMap[bill.payer] !== undefined ? bill.payer : activeMembers[0];
+              paidMap[target] += twd;
+              totalMemberPaid += twd;
             }
           });
+
+          return { activeMembers, paidMap, kittyTwd, totalMemberPaid };
+        };
+
+        const dynamicPayerStats = computed(() => {
+          const { activeMembers, paidMap, kittyTwd } = computePayerSummary();
           return {
-            members: companions.value.map(name => ({
+            members: activeMembers.map(name => ({
               name,
-              rawPaid: memberMap[name] || 0,
-              paidTwd: Math.round(memberMap[name] || 0).toLocaleString()
+              paidTwd: Math.round(paidMap[name] || 0).toLocaleString()
             })),
-            kittyTwd: Math.round(kitty).toLocaleString()
+            kittyTwd: Math.round(kittyTwd).toLocaleString()
           };
         });
 
         const dynamicSplitResult = computed(() => {
-          const members = dynamicPayerStats.value.members;
-          if (members.length === 0) return { averagePerPerson: "0", transfers: [] };
-          const totalShared = members.reduce((sum, m) => sum + m.rawPaid, 0);
-          const avg = totalShared / members.length;
-
+          const { activeMembers, paidMap, totalMemberPaid } = computePayerSummary();
+          const avg = activeMembers.length > 0 ? totalMemberPaid / activeMembers.length : 0;
           const debtors = [];
           const creditors = [];
-          members.forEach(m => {
-            const diff = m.rawPaid - avg;
-            if (diff < -1) debtors.push({ name: m.name, amount: -diff });
-            else if (diff > 1) creditors.push({ name: m.name, amount: diff });
-          });
 
-          debtors.sort((a, b) => b.amount - a.amount);
-          creditors.sort((a, b) => b.amount - a.amount);
+          activeMembers.forEach(name => {
+            const diff = (paidMap[name] || 0) - avg;
+            if (diff < -0.5) debtors.push({ name, amount: -diff });
+            else if (diff > 0.5) creditors.push({ name, amount: diff });
+          });
 
           const transfers = [];
           let i = 0, j = 0;
           while (i < debtors.length && j < creditors.length) {
-            const settle = Math.min(debtors[i].amount, creditors[j].amount);
-            if (settle >= 1) {
+            const payAmt = Math.min(debtors[i].amount, creditors[j].amount);
+            if (payAmt >= 1) {
               transfers.push({
                 from: debtors[i].name,
                 to: creditors[j].name,
-                amount: Math.round(settle).toLocaleString()
+                amount: Math.round(payAmt).toLocaleString()
               });
             }
-            debtors[i].amount -= settle;
-            creditors[j].amount -= settle;
-            if (debtors[i].amount < 1) i++;
-            if (creditors[j].amount < 1) j++;
+            debtors[i].amount -= payAmt;
+            creditors[j].amount -= payAmt;
+            if (debtors[i].amount < 0.5) i++;
+            if (creditors[j].amount < 0.5) j++;
           }
 
           return {
@@ -2216,86 +2599,267 @@
           };
         });
 
-        const toast = ref({ show: false, message: '', type: 'info' });
-        const triggerToast = (msg, type = 'info') => {
-          toast.value.message = msg;
-          toast.value.type = type;
-          toast.value.show = true;
-          setTimeout(() => { toast.value.show = false; }, 4500);
+        // 更新本機歷史旅程索引並寫入全域設定
+        const upsertLocalTripMeta = (meta) => {
+          if (!meta || !meta.id) return;
+          const idx = localTripsMeta.value.findIndex(item => item.id === meta.id);
+          const normalized = {
+            id: String(meta.id),
+            tripTitle: meta.tripTitle || "未命名旅程",
+            startDate: formatToYYYYMMDD(meta.startDate),
+            daysCount: Math.max(1, Number(meta.daysCount || 1)),
+            lastUpdated: Number(meta.lastUpdated || Date.now())
+          };
+          if (idx >= 0) {
+            localTripsMeta.value.splice(idx, 1, normalized);
+          } else {
+            localTripsMeta.value.push(normalized);
+          }
+          saveGlobalSettings();
         };
 
-        const combinedTripList = computed(() => {
-          const map = new Map();
-          const deletedSet = new Set(deletedTripIds.value);
-          localTripsMeta.value.forEach(item => {
-            if (!deletedSet.has(item.id)) map.set(item.id, { ...item, source: 'local' });
-          });
-          cloudTripsMeta.value.forEach(item => {
-            if (deletedSet.has(item.id)) return;
-            if (map.has(item.id)) {
-              const existing = map.get(item.id);
-              map.set(item.id, {
-                ...existing,
-                tripTitle: (item.lastUpdated > existing.lastUpdated) ? item.tripTitle : existing.tripTitle,
-                startDate: (item.lastUpdated > existing.lastUpdated) ? formatToYYYYMMDD(item.startDate) : existing.startDate,
-                daysCount: (item.lastUpdated > existing.lastUpdated) ? item.daysCount : existing.daysCount,
-                lastUpdated: Math.max(item.lastUpdated || 0, existing.lastUpdated || 0),
-                source: 'both'
-              });
+        // 封裝當前旅程完整儲存資料結構（對應本機與 Code.gs 5 大分類分頁）
+        const buildTripPayload = () => {
+          const tripId = currentTripId.value || ("trip_" + Date.now());
+          return {
+            id: tripId,
+            tripId,
+            tripTitle: tripTitle.value || "未命名旅程",
+            flightRoute: flightRoute.value || "TPE ➔ PVG",
+            companions: Array.isArray(companions.value) && companions.value.length > 0 ? [...companions.value] : ["展源", "恩璩"],
+            daysCount: Math.max(1, Number(daysCount.value || 1)),
+            startDate: formatToYYYYMMDD(startDate.value) || formatToYYYYMMDD(new Date()),
+            todos: Array.isArray(todos.value) ? todos.value : [],
+            shoppingList: Array.isArray(shoppingList.value) ? shoppingList.value : [],
+            events: Array.isArray(events.value) ? events.value : [],
+            selectedCurrency: selectedCurrency.value || "CNY",
+            cnyExchangeRate: Number(cnyExchangeRate.value) || 4.55,
+            bills: Array.isArray(bills.value) ? bills.value : [],
+            lastUpdated: Number(lastUpdated.value || Date.now())
+          };
+        };
+
+        // 將本機、分享連結或雲端讀取的旅程資料安全套用至畫面狀態
+        const applyTripDataToState = (data) => {
+          if (!data || typeof data !== "object") return;
+          tripTitle.value = data.tripTitle || data.title || "未命名旅程";
+          flightRoute.value = data.flightRoute || "TPE ➔ PVG";
+          companions.value = Array.isArray(data.companions) && data.companions.length > 0
+            ? data.companions.map(c => String(c).trim()).filter(Boolean)
+            : ["展源", "恩璩"];
+          daysCount.value = Math.max(1, Number(data.daysCount || data.days || 1));
+          startDate.value = formatToYYYYMMDD(data.startDate) || formatToYYYYMMDD(new Date());
+          selectedCurrency.value = data.selectedCurrency || "CNY";
+          cnyExchangeRate.value = Number(data.cnyExchangeRate || data.rate) || currentCurrencyObj.value.defaultRate || 4.55;
+
+          todos.value = Array.isArray(data.todos)
+            ? data.todos.map((t, i) => ({
+                id: t.id || `todo_${Date.now()}_${i}`,
+                text: String(t.text || ""),
+                done: Boolean(t.done),
+                updatedAt: Number(t.updatedAt || Date.now())
+              }))
+            : [];
+
+          const rawShop = Array.isArray(data.shoppingList) ? data.shoppingList : (Array.isArray(data.shop) ? data.shop : []);
+          shoppingList.value = rawShop.map((s, i) => ({
+            id: s.id || `shop_${Date.now()}_${i}`,
+            text: String(s.text || ""),
+            budget: s.budget !== undefined && s.budget !== null ? String(s.budget) : "",
+            done: Boolean(s.done),
+            updatedAt: Number(s.updatedAt || Date.now())
+          }));
+
+          events.value = Array.isArray(data.events)
+            ? data.events.map((ev, i) => ({
+                id: ev.id || `ev_${Date.now()}_${i}`,
+                day: Math.max(1, Number(ev.day || 1)),
+                time: typeof ev.time === "string" && /^\d{1,2}:\d{2}/.test(ev.time.trim())
+                  ? ev.time.trim().slice(0, 5).padStart(5, "0")
+                  : "12:00",
+                category: ev.category || "景點",
+                title: String(ev.title || "未命名景點"),
+                location: String(ev.location || ev.title || ""),
+                transitMode: ev.transitMode || "transit",
+                lat: ev.lat !== undefined && ev.lat !== null && !isNaN(Number(ev.lat)) ? Number(ev.lat) : 25.0330,
+                lng: ev.lng !== undefined && ev.lng !== null && !isNaN(Number(ev.lng)) ? Number(ev.lng) : 121.5654,
+                suggestedNotes: String(ev.suggestedNotes || ""),
+                suggestedSources: Array.isArray(ev.suggestedSources) ? ev.suggestedSources : [],
+                note: String(ev.note || ""),
+                photo: String(ev.photo || ""),
+                updatedAt: Number(ev.updatedAt || Date.now())
+              }))
+            : [];
+
+          bills.value = Array.isArray(data.bills)
+            ? data.bills.map((b, i) => ({
+                id: b.id || `bill_${Date.now()}_${i}`,
+                title: String(b.title || ""),
+                category: b.category || "其他",
+                payer: b.payer || (companions.value[0] || "展源"),
+                currency: b.currency || selectedCurrency.value,
+                amount: b.amount !== undefined && b.amount !== null ? String(b.amount) : "0",
+                amountTwd: b.amountTwd !== undefined && b.amountTwd !== null ? String(b.amountTwd) : "",
+                updatedAt: Number(b.updatedAt || Date.now())
+              }))
+            : [];
+
+          lastUpdated.value = Number(data.lastUpdated || Date.now());
+          memoirConfig.value.title = tripTitle.value;
+          if (activeDay.value !== 'todo' && activeDay.value !== 'all' && Number(activeDay.value) > daysCount.value) {
+            activeDay.value = 1;
+          }
+          initializeBillsTwd();
+          onCalcForeignInput();
+        };
+
+        // 防抖計時器：減少打字期間頻繁寫入本機與雲端
+        let saveTimer = null;
+        let cloudSyncTimer = null;
+
+        const debouncedCloudSync = () => {
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = setTimeout(() => {
+            if (autoSyncToGas.value && appsScriptUrl.value && !isSyncing.value) {
+              syncToGoogleSheet(true);
+            }
+          }, 1200);
+        };
+
+        // 儲存當前旅程至本機 localStorage，並依設定自動排程同步至 Google Sheets
+        const saveToLocalStorage = (skipAutoSync = false) => {
+          try {
+            if (!currentTripId.value) {
+              currentTripId.value = "trip_" + Date.now();
+            }
+            lastUpdated.value = Date.now();
+            const payload = buildTripPayload();
+            localStorage.setItem(`sh_planner_trip_${currentTripId.value}`, JSON.stringify(payload));
+            upsertLocalTripMeta(payload);
+            if (!skipAutoSync && autoSyncToGas.value && appsScriptUrl.value) {
+              debouncedCloudSync();
+            }
+          } catch (e) {
+            triggerToast("本機儲存空間不足或寫入失敗", "error");
+          }
+        };
+
+        const debouncedSave = () => {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => saveToLocalStorage(), 600);
+        };
+
+        const debouncedSaveEvent = (ev) => {
+          if (ev) ev.updatedAt = Date.now();
+          debouncedSave();
+        };
+
+        // 讀取 Google Sheets 雲端歷史旅程清單
+        const fetchCloudTripList = async () => {
+          const url = String(appsScriptUrl.value || "").trim();
+          if (!url) return;
+          gasLoading.value = true;
+          try {
+            const sep = url.includes("?") ? "&" : "?";
+            const res = await fetch(`${url}${sep}action=list&_t=${Date.now()}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && data.status === "success" && Array.isArray(data.trips)) {
+              const deletedSet = new Set(deletedTripIds.value);
+              cloudTripsMeta.value = data.trips
+                .filter(t => t && t.id && !deletedSet.has(String(t.id)))
+                .map(t => ({
+                  id: String(t.id),
+                  tripTitle: t.tripTitle || "未命名旅程",
+                  startDate: formatToYYYYMMDD(t.startDate),
+                  daysCount: Number(t.daysCount || 1),
+                  lastUpdated: Number(t.lastUpdated || 0)
+                }));
             } else {
-              map.set(item.id, { ...item, startDate: formatToYYYYMMDD(item.startDate), source: 'cloud' });
+              throw new Error(data?.message || "雲端清單格式異常");
             }
-          });
-          return Array.from(map.values()).sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
-        });
-
-        const loadGlobalSettings = () => {
-          try {
-            const globalSaved = localStorage.getItem("sh_planner_global_v1");
-            if (globalSaved) {
-              const parsed = JSON.parse(globalSaved);
-              if (parsed.geminiApiKey && parsed.geminiApiKey.trim() !== "") {
-                geminiApiKey.value = parsed.geminiApiKey;
-              } else {
-                geminiApiKey.value = defaultApiKey;
-              }
-              if (parsed.appsScriptUrl !== undefined) appsScriptUrl.value = parsed.appsScriptUrl;
-              if (parsed.autoSyncToGas !== undefined) autoSyncToGas.value = parsed.autoSyncToGas;
-              if (parsed.localTripsMeta) localTripsMeta.value = parsed.localTripsMeta;
-              if (parsed.deletedTripIds) deletedTripIds.value = parsed.deletedTripIds;
-              if (parsed.lastActiveTripId) currentTripId.value = parsed.lastActiveTripId;
-            }
-            const legacySaved = localStorage.getItem("sh_planner_pro_v3");
-            if (legacySaved && localTripsMeta.value.length === 0) {
-              const legacyData = JSON.parse(legacySaved);
-              const migratedId = "trip_legacy_001";
-              legacyData.id = migratedId;
-              localStorage.setItem(`sh_planner_trip_${migratedId}`, JSON.stringify(legacyData));
-              localTripsMeta.value.push({
-                id: migratedId,
-                tripTitle: legacyData.tripTitle || "舊版旅程紀錄",
-                startDate: formatToYYYYMMDD(legacyData.startDate),
-                daysCount: legacyData.daysCount || 1,
-                lastUpdated: legacyData.lastUpdated || Date.now()
-              });
-              saveGlobalSettings();
-            }
-          } catch (e) {}
+          } catch (e) {
+            triggerToast(`⚠️ 無法取得雲端清單：${e.message}`, "error");
+          } finally {
+            gasLoading.value = false;
+          }
         };
 
-        const saveGlobalSettings = () => {
+        // 將當前旅程上傳至 Google Sheets 5 大分類分頁（使用 text/plain 避開 GAS CORS 預檢）
+        const syncToGoogleSheet = async (silent = false) => {
+          const url = String(appsScriptUrl.value || "").trim();
+          if (!url) {
+            if (!silent) triggerToast("請先填寫 Google Apps Script 網址！", "info");
+            return;
+          }
+          if (isSyncing.value) return;
+          isSyncing.value = true;
+          if (!silent) gasLoading.value = true;
           try {
-            localStorage.setItem("sh_planner_global_v1", JSON.stringify({
-              geminiApiKey: geminiApiKey.value,
-              appsScriptUrl: appsScriptUrl.value,
-              autoSyncToGas: autoSyncToGas.value,
-              localTripsMeta: localTripsMeta.value,
-              deletedTripIds: deletedTripIds.value,
-              lastActiveTripId: currentTripId.value
-            }));
-          } catch (e) {}
+            const payload = buildTripPayload();
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ action: "save", ...payload })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const result = await res.json().catch(() => ({ status: "saved" }));
+            if (result && result.status === "error") {
+              throw new Error(result.message || "雲端寫入失敗");
+            }
+            const idx = cloudTripsMeta.value.findIndex(t => t.id === payload.tripId);
+            const meta = {
+              id: payload.tripId,
+              tripTitle: payload.tripTitle,
+              startDate: payload.startDate,
+              daysCount: payload.daysCount,
+              lastUpdated: payload.lastUpdated
+            };
+            if (idx >= 0) cloudTripsMeta.value.splice(idx, 1, meta);
+            else cloudTripsMeta.value.push(meta);
+            if (!silent) triggerToast("☁️ 已成功同步至 Google 試算表 5 大分類分頁！", "success");
+          } catch (e) {
+            if (!silent) triggerToast(`❌ 雲端同步失敗：${e.message}`, "error");
+          } finally {
+            isSyncing.value = false;
+            if (!silent) gasLoading.value = false;
+          }
         };
 
+        // 從 Google Sheets 讀取指定旅程完整資料
+        const loadFromGoogleSheet = async (tripId, silent = false) => {
+          const url = String(appsScriptUrl.value || "").trim();
+          const targetId = String(tripId || currentTripId.value || "").trim();
+          if (!url) {
+            if (!silent) triggerToast("請先填寫 Google Apps Script 網址！", "info");
+            return false;
+          }
+          if (!silent) gasLoading.value = true;
+          try {
+            const sep = url.includes("?") ? "&" : "?";
+            const res = await fetch(`${url}${sep}action=load&tripId=${encodeURIComponent(targetId)}&_t=${Date.now()}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (!data || data.status === "empty" || data.status === "error") {
+              throw new Error(data?.message || "找不到雲端紀錄");
+            }
+            currentTripId.value = String(data.id || targetId || ("trip_" + Date.now()));
+            applyTripDataToState(data);
+            saveToLocalStorage(true);
+            if (!silent) triggerToast(`☁️ 已自雲端載入「${tripTitle.value}」！`, "success");
+            nextTick(() => {
+              if (currentTab.value === 'itinerary' && activeDay.value !== 'todo') initLeafletMap();
+            });
+            return true;
+          } catch (e) {
+            if (!silent) triggerToast(`❌ 讀取雲端失敗：${e.message}`, "error");
+            return false;
+          } finally {
+            if (!silent) gasLoading.value = false;
+          }
+        };
+
+        // 開啟 / 關閉旅程大廳
         const openTripHub = () => {
           showTripHub.value = true;
           if (appsScriptUrl.value) fetchCloudTripList();
@@ -2303,464 +2867,411 @@
 
         const closeTripHub = () => {
           showTripHub.value = false;
-          nextTick(() => initLeafletMap());
+          nextTick(() => {
+            if (currentTab.value === 'itinerary' && activeDay.value !== 'todo') initLeafletMap();
+          });
         };
 
+        // 建立全新旅程手冊並出發
         const createNewTrip = () => {
-          const title = (newTripForm.value.title || "").trim() || "新旅程手冊";
-          const start = formatToYYYYMMDD(newTripForm.value.startDate);
-          const days = Math.max(1, Math.min(30, parseInt(newTripForm.value.daysCount, 10) || 3));
-          const newId = "trip_" + Date.now();
+          const title = (newTripForm.value.title || "").trim() || "我的新旅程手帳";
+          const sDate = formatToYYYYMMDD(newTripForm.value.startDate) || formatToYYYYMMDD(new Date());
+          const dCount = Math.max(1, Math.min(30, Number(newTripForm.value.daysCount) || 3));
+          const newId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
 
           currentTripId.value = newId;
           tripTitle.value = title;
           flightRoute.value = "TPE ➔ PVG";
           companions.value = ["展源", "恩璩"];
-          startDate.value = start;
-          daysCount.value = days;
+          startDate.value = sDate;
+          daysCount.value = dCount;
           activeDay.value = 1;
           currentTab.value = "itinerary";
-          todos.value = [];
-          shoppingList.value = [];
           events.value = [];
           bills.value = [];
-          deletedItemIds.value = [];
+          todos.value = [];
+          shoppingList.value = [];
           memoirConfig.value.title = title;
           memoirConfig.value.dayFilter = 1;
 
-          newTripForm.value.title = "";
-          showTripHub.value = false;
+          newTripForm.value = { title: "", startDate: formatToYYYYMMDD(new Date()), daysCount: 3 };
           saveToLocalStorage();
-          triggerToast(`🎫 已建立並開啟新旅程：「${title}」`, "success");
-          nextTick(() => initLeafletMap());
-        };
-
-        const selectAndLoadTrip = async (tripMeta) => {
-          currentTripId.value = tripMeta.id;
-          saveGlobalSettings();
-
-          const localRaw = localStorage.getItem(`sh_planner_trip_${tripMeta.id}`);
-          if (localRaw) {
-            applyTripDataToState(JSON.parse(localRaw));
-          } else {
-            tripTitle.value = tripMeta.tripTitle;
-            startDate.value = formatToYYYYMMDD(tripMeta.startDate);
-            daysCount.value = tripMeta.daysCount || 1;
-            events.value = [];
-            bills.value = [];
-            todos.value = [];
-            shoppingList.value = [];
-          }
-
           showTripHub.value = false;
-          activeDay.value = 1;
-          currentTab.value = "itinerary";
-
-          if (appsScriptUrl.value) {
-            await loadFromGoogleSheet(tripMeta.id);
-          } else {
-            triggerToast(`已開啟本機手冊：「${tripTitle.value}」`, "success");
-          }
+          triggerToast(`🎫 已簽發新旅程手冊「${title}」！`, "success");
           nextTick(() => initLeafletMap());
         };
 
-        const applyTripDataToState = (data) => {
-          isSyncing.value = true;
-          tripTitle.value = data.tripTitle || "未命名旅程";
-          flightRoute.value = data.flightRoute || "TPE ➔ PVG";
-          companions.value = Array.isArray(data.companions) && data.companions.length > 0 ? data.companions : ["展源", "恩璩"];
-          daysCount.value = data.daysCount || 1;
-          startDate.value = formatToYYYYMMDD(data.startDate);
-          todos.value = data.todos || [];
-          shoppingList.value = data.shoppingList || [];
-          events.value = data.events || [];
-          selectedCurrency.value = data.selectedCurrency || "CNY";
-          cnyExchangeRate.value = data.cnyExchangeRate || 4.55;
-          bills.value = (data.bills || []).map(b => ({ ...b, currency: b.currency || selectedCurrency.value }));
-          lastUpdated.value = data.lastUpdated || Date.now();
-          deletedItemIds.value = data.deletedItemIds || [];
-          memoirConfig.value.title = tripTitle.value;
-          memoirConfig.value.dayFilter = 1;
-          initializeBillsTwd();
-          onCalcForeignInput();
-          nextTick(() => { isSyncing.value = false; });
+        // 切換並載入指定歷史旅程（支援本機優先 + 雲端較新自動更新）
+        const selectAndLoadTrip = async (trip) => {
+          if (!trip || !trip.id) return;
+          currentTripId.value = trip.id;
+          let localLoaded = false;
+          let localTimestamp = 0;
+
+          try {
+            const rawLocal = localStorage.getItem(`sh_planner_trip_${trip.id}`);
+            if (rawLocal) {
+              const parsed = JSON.parse(rawLocal);
+              applyTripDataToState(parsed);
+              localTimestamp = Number(parsed.lastUpdated || 0);
+              localLoaded = true;
+            }
+          } catch (e) {}
+
+          if ((!localLoaded && appsScriptUrl.value) || (trip.source === 'both' && Number(trip.lastUpdated || 0) > localTimestamp && appsScriptUrl.value)) {
+            await loadFromGoogleSheet(trip.id, localLoaded);
+          }
+
+          saveGlobalSettings();
+          showTripHub.value = false;
+          triggerToast(`📖 已開啟旅程「${tripTitle.value}」`, "success");
+          nextTick(() => {
+            if (currentTab.value === 'itinerary' && activeDay.value !== 'todo') initLeafletMap();
+          });
         };
 
-        const deleteTripRecord = async (tripMeta) => {
-          if (!deletedTripIds.value.includes(tripMeta.id)) {
-            deletedTripIds.value.push(tripMeta.id);
+        // 徹底刪除指定旅程紀錄（本機快取 + 雲端 5 大分頁與黑名單同步清除）
+        const deleteTripRecord = async (trip) => {
+          if (!trip || !trip.id) return;
+          const targetId = String(trip.id);
+          const targetTitle = String(trip.tripTitle || "");
+
+          if (!deletedTripIds.value.includes(targetId)) {
+            deletedTripIds.value.push(targetId);
           }
-          localStorage.removeItem(`sh_planner_trip_${tripMeta.id}`);
-          localTripsMeta.value = localTripsMeta.value.filter(t => t.id !== tripMeta.id);
-          cloudTripsMeta.value = cloudTripsMeta.value.filter(t => t.id !== tripMeta.id);
+          localTripsMeta.value = localTripsMeta.value.filter(t => t.id !== targetId);
+          cloudTripsMeta.value = cloudTripsMeta.value.filter(t => t.id !== targetId);
+          try {
+            localStorage.removeItem(`sh_planner_trip_${targetId}`);
+          } catch (e) {}
           saveGlobalSettings();
 
-          if (currentTripId.value === tripMeta.id) currentTripId.value = "";
-
-          if (appsScriptUrl.value) {
+          const url = String(appsScriptUrl.value || "").trim();
+          if (url && trip.source !== 'local') {
+            gasLoading.value = true;
             try {
-              const delUrl = `${appsScriptUrl.value}?action=deleteTrip&tripId=${encodeURIComponent(tripMeta.id)}&tripTitle=${encodeURIComponent(tripMeta.tripTitle || "")}`;
-              await fetch(delUrl);
+              const postRes = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ action: "deleteTrip", tripId: targetId, tripTitle: targetTitle })
+              });
+              if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
             } catch (e) {
               try {
-                await fetch(appsScriptUrl.value, {
-                  method: "POST",
-                  mode: "no-cors",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ action: "deleteTrip", tripId: tripMeta.id, tripTitle: tripMeta.tripTitle })
-                });
+                const sep = url.includes("?") ? "&" : "?";
+                await fetch(`${url}${sep}action=deleteTrip&tripId=${encodeURIComponent(targetId)}&tripTitle=${encodeURIComponent(targetTitle)}&_t=${Date.now()}`);
               } catch (e2) {}
+            } finally {
+              gasLoading.value = false;
             }
           }
-          triggerToast(`🗑️ 已徹底刪除旅程紀錄：「${tripMeta.tripTitle}」`, "info");
-        };
 
-        const fetchCloudTripList = async () => {
-          if (!appsScriptUrl.value) {
-            triggerToast("請先在雲端控制台設定 Google Apps Script 網址", "error");
-            return;
-          }
-          gasLoading.value = true;
-          try {
-            const response = await fetch(`${appsScriptUrl.value}?action=list`);
-            const resJson = await response.json();
-            
-            if (resJson && Array.isArray(resJson.trips) && resJson.trips.length > 0) {
-              cloudTripsMeta.value = resJson.trips;
-              triggerToast(`☁️ 已刷新雲端清單，共找到 ${resJson.trips.length} 筆紀錄`, "success");
-            } else if (resJson && resJson.tripTitle) {
-              cloudTripsMeta.value = [{
-                id: resJson.id || "trip_cloud_legacy",
-                tripTitle: resJson.tripTitle,
-                startDate: formatToYYYYMMDD(resJson.startDate),
-                daysCount: resJson.daysCount || 1,
-                lastUpdated: resJson.lastUpdated || Date.now()
-              }];
-              triggerToast(`☁️ 已偵測到雲端舊版存檔：「${resJson.tripTitle}」`, "success");
+          if (currentTripId.value === targetId) {
+            const nextTrip = combinedTripList.value[0];
+            if (nextTrip) {
+              await selectAndLoadTrip(nextTrip);
             } else {
-              const fallbackRes = await fetch(`${appsScriptUrl.value}?action=load`);
-              const fallbackJson = await fallbackRes.json();
-              if (fallbackJson && fallbackJson.tripTitle) {
-                cloudTripsMeta.value = [{
-                  id: fallbackJson.id || "trip_cloud_legacy",
-                  tripTitle: fallbackJson.tripTitle,
-                  startDate: formatToYYYYMMDD(fallbackJson.startDate),
-                  daysCount: fallbackJson.daysCount || 1,
-                  lastUpdated: fallbackJson.lastUpdated || Date.now()
-                }];
-                triggerToast(`☁️ 已讀取雲端既有存檔：「${fallbackJson.tripTitle}」`, "success");
-              } else {
-                cloudTripsMeta.value = [];
-                triggerToast("☁️ 雲端試算表目前尚無歷史紀錄", "info");
-              }
+              currentTripId.value = "";
+              events.value = [];
+              bills.value = [];
+              todos.value = [];
+              shoppingList.value = [];
+              showTripHub.value = true;
+              saveGlobalSettings();
             }
-          } catch (e) {
-            triggerToast("讀取雲端清單失敗，請確認 GAS 權限是否設為「所有人」", "error");
-          } finally {
-            gasLoading.value = false;
           }
+          triggerToast(`🗑️ 已移除旅程「${targetTitle || targetId}」`, "info");
         };
 
-        let localSaveTimeout = null;
-        const debouncedSave = () => {
-          if (localSaveTimeout) clearTimeout(localSaveTimeout);
-          localSaveTimeout = setTimeout(() => { saveToLocalStorage(); }, 800);
+        // Gemini API 輔助工具（清理金鑰、提取非思考文字、解析聯網來源、友善錯誤訊息、動態探索模型）
+        const cleanGeminiKey = (raw) => String(raw || "").trim().replace(/^["']|["']$/g, "");
+
+        const aiEngineBadgeText = computed(() => {
+          if (!cleanGeminiKey(geminiApiKey.value)) return "⚠️ 點此填入金鑰";
+          if (aiStatus.value === "connected") return `🟢 Gemini ${aiActiveModel.value ? aiActiveModel.value.replace("gemini-", "") : "已連線"}`;
+          if (aiStatus.value === "error") return "🔴 連線失敗(點查看)";
+          return "🟡 金鑰已填(待測試)";
+        });
+
+        const aiEngineBadgeClass = computed(() => {
+          if (!cleanGeminiKey(geminiApiKey.value)) return "bg-amber-100 text-amber-800 border border-amber-300";
+          if (aiStatus.value === "connected") return "bg-emerald-100 text-emerald-800 border border-emerald-300";
+          if (aiStatus.value === "error") return "bg-rose-100 text-rose-700 border border-rose-300";
+          return "bg-sky-100 text-sky-800 border border-sky-300";
+        });
+
+        const onGeminiKeyInput = () => {
+          aiLastError.value = "";
+          aiStatus.value = cleanGeminiKey(geminiApiKey.value) ? "ready" : "nokey";
         };
 
-        const debouncedSaveEvent = (eventObj) => {
-          eventObj.updatedAt = Date.now();
-          debouncedSave();
+        const openAiSettings = () => {
+          showCloudDashboard.value = true;
         };
 
-        const saveToLocalStorage = () => {
-          if (isSyncing.value || !currentTripId.value) return; 
-          try {
-            lastUpdated.value = Date.now();
-            const stateToSave = {
-              id: currentTripId.value,
-              tripTitle: tripTitle.value, 
-              flightRoute: flightRoute.value,
-              companions: companions.value,
-              daysCount: daysCount.value, 
-              startDate: formatToYYYYMMDD(startDate.value), 
-              todos: todos.value, 
-              shoppingList: shoppingList.value, 
-              events: events.value, 
-              selectedCurrency: selectedCurrency.value,
-              cnyExchangeRate: cnyExchangeRate.value, 
-              bills: bills.value, 
-              lastUpdated: lastUpdated.value,
-              deletedItemIds: deletedItemIds.value
-            };
-            localStorage.setItem(`sh_planner_trip_${currentTripId.value}`, JSON.stringify(stateToSave));
-
-            const idx = localTripsMeta.value.findIndex(t => t.id === currentTripId.value);
-            const metaSummary = {
-              id: currentTripId.value,
-              tripTitle: tripTitle.value,
-              startDate: formatToYYYYMMDD(startDate.value),
-              daysCount: daysCount.value,
-              lastUpdated: lastUpdated.value
-            };
-            if (idx >= 0) localTripsMeta.value[idx] = metaSummary;
-            else localTripsMeta.value.unshift(metaSummary);
-            saveGlobalSettings();
-
-            debouncedSyncToGas();
-          } catch (e) {
-            if (e.name === 'QuotaExceededError') triggerToast("⚠️ 儲存失敗：相片數量過多超出瀏覽器限制！", "error");
-          }
-        };
-
-        let syncTimeout = null;
-        const debouncedSyncToGas = () => {
-          if (syncTimeout) clearTimeout(syncTimeout);
-          syncTimeout = setTimeout(() => {
-            if (autoSyncToGas.value && appsScriptUrl.value && currentTripId.value) backgroundSyncToGas();
-          }, 1500);
-        };
-
-        const getPayloadToSync = (sourceEvents) => {
+        const getDayDateAndWeekday = (day) => {
+          if (!startDate.value) return { dateStr: `Day ${day}`, weekday: "" };
+          const parts = formatToYYYYMMDD(startDate.value).split("-").map(Number);
+          const d = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+          d.setDate(d.getDate() + (Math.max(1, Number(day) || 1) - 1));
+          const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
           return {
-            action: "save", 
-            tripId: currentTripId.value,
-            tripTitle: tripTitle.value, 
-            flightRoute: flightRoute.value,
-            companions: companions.value,
-            daysCount: daysCount.value, 
-            startDate: formatToYYYYMMDD(startDate.value), 
-            todos: todos.value, 
-            shoppingList: shoppingList.value, 
-            events: sourceEvents.map(e => ({ ...e })), 
-            selectedCurrency: selectedCurrency.value,
-            cnyExchangeRate: cnyExchangeRate.value, 
-            bills: bills.value,
-            lastUpdated: lastUpdated.value,
-            deletedItemIds: deletedItemIds.value
+            dateStr: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+            weekday: weekdays[d.getDay()]
           };
         };
 
-        const mergeList = (localList, cloudList) => {
-          const mergedMap = new Map();
-          cloudList.forEach(item => { if (item && item.id) mergedMap.set(item.id, item); });
-          localList.forEach(item => {
-            if (item && item.id) {
-              const cloudItem = mergedMap.get(item.id);
-              if (!cloudItem || (item.updatedAt || 0) >= (cloudItem.updatedAt || 0)) mergedMap.set(item.id, item);
+        const extractCandidateText = (data) => {
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          return parts
+            .filter(p => p && typeof p.text === "string" && !p.thought)
+            .map(p => p.text)
+            .join("")
+            .trim();
+        };
+
+        const extractGroundingSources = (data) => {
+          const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+          const seen = new Set();
+          const sources = [];
+          chunks.forEach(c => {
+            const url = c?.web?.uri;
+            const title = c?.web?.title || "網路來源";
+            if (url && !seen.has(url) && sources.length < 3) {
+              seen.add(url);
+              sources.push({ title: String(title).slice(0, 18), url });
             }
           });
-          deletedItemIds.value.forEach(id => mergedMap.delete(id));
-          return Array.from(mergedMap.values());
+          return sources;
         };
 
-        const syncToGoogleSheet = async () => {
-          if (!appsScriptUrl.value || !currentTripId.value) return;
-          gasLoading.value = true;
+        const parseJsonFromAiText = (rawText) => {
+          const fenceRe = new RegExp("\\x60{3}(?:json)?", "gi");
+          const cleaned = String(rawText || "").replace(fenceRe, "").trim();
           try {
-            let cloudState = null;
-            try {
-              const response = await fetch(`${appsScriptUrl.value}?action=load&tripId=${encodeURIComponent(currentTripId.value)}`);
-              if (response.ok) {
-                const resJson = await response.json();
-                if (resJson && resJson.tripTitle) cloudState = resJson;
-              }
-            } catch (e) {}
+            return JSON.parse(cleaned);
+          } catch (e) {
+            const objMatch = cleaned.match(/\{[\s\S]*\}/);
+            if (objMatch) return JSON.parse(objMatch[0]);
+            const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+            if (arrMatch) return JSON.parse(arrMatch[0]);
+            throw new Error("AI 回傳格式無法解析為 JSON");
+          }
+        };
 
-            if (cloudState) {
-              events.value = mergeList(events.value, cloudState.events || []);
-              bills.value = mergeList(bills.value, cloudState.bills || []);
-              todos.value = mergeList(todos.value, cloudState.todos || []);
-              shoppingList.value = mergeList(shoppingList.value, cloudState.shoppingList || []);
-              lastUpdated.value = Date.now();
-            }
+        const formatFriendlyGeminiError = (status, rawMessage) => {
+          const msg = String(rawMessage || "");
+          if (/leaked|reported as leaked/i.test(msg)) {
+            return "此 API 金鑰因曾外洩已被 Google 停用，請至 Google AI Studio 重新建立新金鑰。";
+          }
+          if (/API_KEY_INVALID|API key not valid/i.test(msg) || status === 401) {
+            return "API 金鑰無效或格式有誤（請確認已完整複製且無多餘空白）。";
+          }
+          if (/referrer|HTTP_REFERRER|API_KEY_HTTP_REFERRER_BLOCKED/i.test(msg)) {
+            return "此金鑰有網址限制，請在 Google Cloud Console 將目前網址加入 HTTP Referrer 白名單。";
+          }
+          if (status === 403 || /PERMISSION_DENIED/i.test(msg)) {
+            return `權限被拒 (${msg || "403"})：請確認金鑰已啟用 Generative Language API 且未遭停用。`;
+          }
+          if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(msg)) {
+            return "已超過 API 免費呼叫頻率或額度上限，請稍候再試或切換其他模型。";
+          }
+          if (/Failed to fetch|NetworkError|TypeError/i.test(msg)) {
+            return "無法連線至 Google Gemini API 伺服器（請檢查網路連線，或中國大陸地區需使用代理網路）。";
+          }
+          return msg || `HTTP ${status || "未知"} 連線錯誤`;
+        };
 
-            isSyncing.value = true;
-            const payload = getPayloadToSync(events.value);
-            localStorage.setItem(`sh_planner_trip_${currentTripId.value}`, JSON.stringify({
-              ...payload, id: currentTripId.value, deletedItemIds: [] 
-            }));
-            deletedItemIds.value = [];
-            isSyncing.value = false;
-
-            await fetch(appsScriptUrl.value, {
-              method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        const discoverGeminiModels = async (activeKey) => {
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(activeKey)}`);
+            if (!res.ok) return [];
+            const data = await res.json();
+            const list = (data.models || [])
+              .filter(m =>
+                Array.isArray(m.supportedGenerationMethods) &&
+                m.supportedGenerationMethods.includes("generateContent") &&
+                /gemini/i.test(m.name) &&
+                !/(tts|image|audio|embedding|live|video|veo|imagen|aqa|robotics|computer-use)/i.test(m.name)
+              )
+              .map(m => m.name.replace(/^models\//, ""));
+            list.sort((a, b) => {
+              const score = (name) => (/flash-lite/.test(name) ? 3 : /flash/.test(name) ? 4 : /pro/.test(name) ? 2 : 1);
+              return score(b) - score(a) || b.localeCompare(a);
             });
-            triggerToast(`✨ 「${tripTitle.value}」已分塊同步至雲端試算表！`, "success");
-            nextTick(() => initLeafletMap());
+            return list.slice(0, 4);
           } catch (e) {
-            triggerToast("雲端同步連線失敗，已儲存至本機", "error");
-          } finally {
-            gasLoading.value = false;
+            return [];
           }
         };
 
-        const loadFromGoogleSheet = async (targetTripId = currentTripId.value) => {
-          if (!appsScriptUrl.value || !targetTripId) return;
-          gasLoading.value = true;
-          try {
-            const urlWithParams = targetTripId === "trip_cloud_legacy"
-              ? `${appsScriptUrl.value}?action=load`
-              : `${appsScriptUrl.value}?action=load&tripId=${encodeURIComponent(targetTripId)}`;
-            const response = await fetch(urlWithParams);
-            const data = await response.json();
-            if (data && data.tripTitle) {
-              if (targetTripId === "trip_cloud_legacy") currentTripId.value = "trip_" + Date.now();
-              applyTripDataToState(data);
-              saveToLocalStorage();
-              triggerToast(`☁️ 已載入雲端手冊：「${data.tripTitle}」`, "success");
-              nextTick(() => initLeafletMap());
-            } else {
-              triggerToast("雲端尚無此旅程備份，已使用本機資料", "info");
-            }
-          } catch (e) {
-            triggerToast("自雲端讀取失敗", "error");
-          } finally {
-            gasLoading.value = false;
-          }
-        };
-
-        const backgroundSyncToGas = async () => {
-          if (!appsScriptUrl.value || !currentTripId.value) return;
-          try {
-            let cloudState = null;
-            try {
-              const response = await fetch(`${appsScriptUrl.value}?action=load&tripId=${encodeURIComponent(currentTripId.value)}`);
-              if (response.ok) {
-                const resJson = await response.json();
-                if (resJson && resJson.tripTitle) cloudState = resJson;
-              }
-            } catch (e) {}
-
-            if (cloudState) {
-              isSyncing.value = true;
-              events.value = mergeList(events.value, cloudState.events || []);
-              bills.value = mergeList(bills.value, cloudState.bills || []);
-              todos.value = mergeList(todos.value, cloudState.todos || []);
-              shoppingList.value = mergeList(shoppingList.value, cloudState.shoppingList || []);
-              lastUpdated.value = Date.now();
-              isSyncing.value = false;
-            }
-
-            const payload = getPayloadToSync(events.value);
-            localStorage.setItem(`sh_planner_trip_${currentTripId.value}`, JSON.stringify({
-              ...payload, id: currentTripId.value, deletedItemIds: []
-            }));
-            deletedItemIds.value = [];
-
-            await fetch(appsScriptUrl.value, {
-              method: "POST",
-              mode: "no-cors",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            });
-          } catch (e) {
-            console.warn("Background auto sync failed", e);
-          }
-        };
-
-        // 支援 AIzaSy 與 AQ. 雙格式金鑰的 Gemini 呼叫函式
-        const invokeGeminiEndpoint = async (activeKey, payload) => {
-          const isAqKey = activeKey.startsWith("AQ.");
-          const endpoints = isAqKey
-            ? [
-                {
-                  url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`,
-                  headers: { "Content-Type": "application/json" }
-                },
-                {
-                  url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-                  headers: { "Content-Type": "application/json", "x-goog-api-key": activeKey }
-                },
-                {
-                  url: `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`,
-                  headers: { "Content-Type": "application/json" }
-                }
-              ]
-            : [
-                {
-                  url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`,
-                  headers: { "Content-Type": "application/json" }
-                }
-              ];
-
-          let lastError = null;
-          for (const ep of endpoints) {
-            try {
-              const res = await fetch(ep.url, {
-                method: "POST",
-                headers: ep.headers,
-                body: JSON.stringify(payload)
-              });
-              if (res.ok) {
-                return await res.json();
-              }
-              const errBody = await res.json().catch(() => ({}));
-              lastError = new Error(errBody?.error?.message || `HTTP ${res.status}`);
-            } catch (err) {
-              lastError = err;
-            }
-          }
-          throw lastError || new Error("Gemini API 無法連線");
-        };
-
-        const callGeminiWithBackoff = async (prompt, systemInstruction = "", isJson = false, rawUserQuery = "") => {
-          const activeKey = (geminiApiKey.value || "").trim();
-          if (!activeKey) {
-            return await smartLocalSemanticParser(rawUserQuery || prompt, isJson);
+        // 支援多模型自動備援、動態 ListModels 探索、聯網搜尋 Grounding、AQ./AIzaSy 雙格式金鑰
+        const invokeGeminiEndpoint = async (activeKey, basePayload, options = {}) => {
+          const cleanKey = cleanGeminiKey(activeKey);
+          if (!cleanKey) {
+            throw new Error("尚未輸入 Gemini API 金鑰");
           }
 
-          const payload = { contents: [{ parts: [{ text: prompt }] }] };
-          if (systemInstruction) payload.systemInstruction = { parts: [{ text: systemInstruction }] }; 
-          if (isJson) {
-            payload.generationConfig = {
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: "OBJECT",
-                properties: {
-                  events: {
-                    type: "ARRAY",
-                    items: {
-                      type: "OBJECT",
-                      properties: {
-                        time: { type: "STRING" },
-                        title: { type: "STRING" },
-                        location: { type: "STRING" },
-                        category: { type: "STRING" },
-                        suggestedNotes: { type: "STRING" },
-                        lat: { type: "NUMBER" },
-                        lng: { type: "NUMBER" }
-                      },
-                      required: ["title", "category", "time", "location"]
-                    }
+          const isAqKey = cleanKey.startsWith("AQ.");
+          const orderedModels = Array.from(new Set([
+            ...(selectedGeminiModel.value && selectedGeminiModel.value !== "auto" ? [selectedGeminiModel.value] : []),
+            ...(aiActiveModel.value ? [aiActiveModel.value] : []),
+            ...GEMINI_MODEL_CANDIDATES
+          ]));
+
+          const runRequest = async (model, payload) => {
+            const targets = isAqKey
+              ? [
+                  {
+                    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+                    headers: { "Content-Type": "application/json" }
+                  },
+                  {
+                    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+                    headers: { "Content-Type": "application/json", "x-goog-api-key": cleanKey }
+                  },
+                  {
+                    url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+                    headers: { "Content-Type": "application/json" }
                   }
+                ]
+              : [
+                  {
+                    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+                    headers: { "Content-Type": "application/json" }
+                  }
+                ];
+
+            let lastErr = null;
+            for (const t of targets) {
+              try {
+                const res = await fetch(t.url, {
+                  method: "POST",
+                  headers: t.headers,
+                  body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  return { data, model };
+                }
+                const errBody = await res.json().catch(() => ({}));
+                const errMsg = errBody?.error?.message || `HTTP ${res.status}`;
+                const err = new Error(errMsg);
+                err.status = res.status;
+                err.rawMessage = errMsg;
+                lastErr = err;
+                if (res.status === 401 || /API_KEY_INVALID|leaked|API key not valid|HTTP_REFERRER/i.test(errMsg)) {
+                  err.fatalAuth = true;
+                  throw err;
+                }
+              } catch (err) {
+                lastErr = err;
+                if (err.fatalAuth) throw err;
+              }
+            }
+            throw lastErr || new Error("Gemini API 無法連線");
+          };
+
+          const tryModel = async (model) => {
+            const attempts = [];
+            if (options.useSearchGrounding) {
+              const gConfig = { ...(basePayload.generationConfig || {}), maxOutputTokens: 4096 };
+              delete gConfig.responseSchema;
+              delete gConfig.responseMimeType;
+              attempts.push({ ...basePayload, tools: [{ google_search: {} }], generationConfig: gConfig });
+            }
+            if (basePayload.generationConfig?.responseSchema) {
+              attempts.push({
+                ...basePayload,
+                generationConfig: { ...basePayload.generationConfig, maxOutputTokens: 4096 }
+              });
+              const noSchemaCfg = { ...basePayload.generationConfig, maxOutputTokens: 4096 };
+              delete noSchemaCfg.responseSchema;
+              attempts.push({ ...basePayload, generationConfig: noSchemaCfg });
+            } else {
+              attempts.push({
+                ...basePayload,
+                generationConfig: { ...(basePayload.generationConfig || {}), maxOutputTokens: 4096 }
+              });
+            }
+
+            let innerErr = null;
+            for (const p of attempts) {
+              try {
+                const { data } = await runRequest(model, p);
+                const text = extractCandidateText(data);
+                if (!text) {
+                  innerErr = new Error("模型回傳空白內容");
+                  continue;
+                }
+                aiActiveModel.value = model;
+                aiStatus.value = "connected";
+                aiLastError.value = "";
+                saveGlobalSettings();
+                return { data, model, text, sources: extractGroundingSources(data) };
+              } catch (err) {
+                innerErr = err;
+                if (err.fatalAuth) throw err;
+                if (err.status === 404 || /not found|deprecated|no longer available/i.test(err.rawMessage || "")) {
+                  throw err;
                 }
               }
-            };
+            }
+            throw innerErr || new Error("模型回傳異常");
+          };
+
+          let finalErr = null;
+          for (const model of orderedModels) {
+            try {
+              return await tryModel(model);
+            } catch (err) {
+              finalErr = err;
+              if (err.fatalAuth) break;
+              if (err.status === 429) {
+                await new Promise(r => setTimeout(r, 900));
+              }
+            }
           }
 
-          try {
-            const data = await invokeGeminiEndpoint(activeKey, payload);
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!text) throw new Error("Empty response");
-            return text;
-          } catch (error) {
-            return await smartLocalSemanticParser(rawUserQuery || prompt, isJson);
+          if (!finalErr?.fatalAuth) {
+            const discovered = await discoverGeminiModels(cleanKey);
+            for (const model of discovered) {
+              if (orderedModels.includes(model)) continue;
+              try {
+                return await tryModel(model);
+              } catch (err) {
+                finalErr = err;
+                if (err.fatalAuth) break;
+              }
+            }
           }
+
+          const friendly = formatFriendlyGeminiError(finalErr?.status, finalErr?.rawMessage || finalErr?.message);
+          aiStatus.value = "error";
+          aiLastError.value = friendly;
+          const wrapped = new Error(friendly);
+          wrapped.status = finalErr?.status;
+          throw wrapped;
         };
 
         const testGeminiConnection = async () => {
-          const activeKey = (geminiApiKey.value || "").trim();
+          const activeKey = cleanGeminiKey(geminiApiKey.value);
           if (!activeKey) {
-            triggerToast("⚠️ 請先輸入 Gemini API Key！", "error");
+            aiStatus.value = "nokey";
+            aiLastError.value = "尚未輸入 Gemini API 金鑰";
+            triggerToast("⚠️ 請先貼上 Gemini API Key！", "error");
             return;
           }
+          geminiApiKey.value = activeKey;
+          saveGlobalSettings();
           aiLoading.value = true;
           try {
-            await invokeGeminiEndpoint(activeKey, { contents: [{ parts: [{ text: "回覆 OK" }] }] });
-            saveGlobalSettings();
-            triggerToast("✅ Gemini AI 金鑰連線成功！可以開始使用完整 AI 避雷攻略", "success");
+            const result = await invokeGeminiEndpoint(activeKey, {
+              contents: [{ parts: [{ text: "請只回覆 OK" }] }]
+            });
+            triggerToast(`✅ Gemini 連線成功！使用模型：${result.model}`, "success");
           } catch (err) {
-            triggerToast(`❌ 金鑰驗證失敗：${err.message}`, "error");
+            triggerToast(`❌ 連線失敗：${err.message}`, "error");
           } finally {
             aiLoading.value = false;
           }
@@ -2777,68 +3288,420 @@
             .sort((a, b) => a.time.localeCompare(b.time));
         });
 
-        // AI 快速排程與智慧避雷
-        const parseAI = async () => {
-          if (!aiInput.value.trim()) return;
-          const rawQuery = aiInput.value.trim();
+        const isPossibleDuplicate = (candidate) => {
+          const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
+          const cTitle = norm(candidate.title);
+          if (!cTitle) return false;
+          return events.value.some(ev => {
+            const eTitle = norm(ev.title);
+            return ev.day === candidate.day && (eTitle === cTitle || eTitle.includes(cTitle) || cTitle.includes(eTitle));
+          });
+        };
+
+        const closeAiPreviewModal = () => {
+          showAiPreviewModal.value = false;
+          aiPreviewItems.value = [];
+          aiPreviewError.value = "";
+          aiPreviewNote.value = "";
+        };
+
+        const confirmAddAiPreview = () => {
+          const chosen = aiPreviewItems.value.filter(i => i.selected);
+          if (chosen.length === 0) return;
+
+          let maxDay = daysCount.value;
+          const addedDays = new Set();
+          let firstAddedId = null;
+
+          chosen.forEach(item => {
+            const targetDay = Math.max(1, parseInt(item.day, 10) || 1);
+            if (targetDay > maxDay) maxDay = targetDay;
+            addedDays.add(targetDay);
+            const newId = "ai_" + Math.random().toString(36).substr(2, 9);
+            if (!firstAddedId) firstAddedId = newId;
+
+            events.value.push({
+              id: newId,
+              day: targetDay,
+              time: /^\d{2}:\d{2}$/.test(item.time) ? item.time : "12:00",
+              title: String(item.title || "").trim() || "未命名景點",
+              location: item.location || item.title,
+              category: item.category || "景點",
+              transitMode: "transit",
+              note: "",
+              suggestedNotes: item.suggestedNotes || "",
+              suggestedSources: Array.isArray(item.suggestedSources) ? item.suggestedSources : [],
+              lat: Number(item.lat) || 25.0330,
+              lng: Number(item.lng) || 121.5654,
+              photo: "",
+              updatedAt: Date.now()
+            });
+          });
+
+          if (maxDay > daysCount.value) daysCount.value = maxDay;
+          currentTab.value = "itinerary";
+          activeDay.value = addedDays.size > 1 ? "all" : Array.from(addedDays)[0];
+          focusedEventId.value = firstAddedId;
+          aiInput.value = "";
+          aiLongTextInput.value = "";
+          closeAiPreviewModal();
+          saveToLocalStorage();
+          triggerToast(`✨ 已加入 ${chosen.length} 筆行程並自動定位至地圖！`, "success");
+          nextTick(() => initLeafletMap());
+        };
+
+        const runStructuredAiItineraryParse = async (rawQuery, mode = "quick") => {
+          const activeKey = cleanGeminiKey(geminiApiKey.value);
+          const defaultDay = (activeDay.value === 'todo' || activeDay.value === 'all') ? 1 : activeDay.value;
+          const dateLines = Array.from({ length: daysCount.value }, (_, i) => {
+            const info = getDayDateAndWeekday(i + 1);
+            return `Day ${i + 1}: ${info.dateStr} (${info.weekday})`;
+          }).join("；");
+          const existingSummary = events.value
+            .slice(0, 40)
+            .map(e => `D${e.day} ${e.time} ${e.title}`)
+            .join(" | ") || "目前無既有行程";
+
           aiLoading.value = true;
           try {
-            const targetDay = (activeDay.value === 'todo' || activeDay.value === 'all') ? 1 : activeDay.value;
-            const systemPrompt = `你是一位精緻的旅遊管家助手。請幫忙解析使用者輸入的一小段旅遊行程，並輸出結構化 JSON 排程。
-- 必須推算與辨識精確的地理坐標 (lat, lng)。
-- 分類 category 只能從 '景點', '餐飲', '交通', '住宿', '活動' 中選擇。
-- 請寫一段在該景點遊玩時最實用的【50字以內避雷與防坑指南】suggestedNotes。`;
-            const prompt = `分析這段旅程，規劃加入為 Day ${targetDay} 行程中: "${rawQuery}"`;
-            const resultText = await callGeminiWithBackoff(prompt, systemPrompt, true, rawQuery);
-            
-            let cleanText = resultText.trim();
-            const match = cleanText.match(/\{[\s\S]*\}/);
-            if (match) cleanText = match[0];
-            const parsed = JSON.parse(cleanText);
-
-            if (parsed.events && parsed.events.length > 0) {
-              parsed.events.forEach(ev => {
-                events.value.push({
-                  id: "ai_" + Math.random().toString(36).substr(2, 9),
-                  day: targetDay,
-                  time: ev.time || "12:00",
-                  title: ev.title,
-                  location: ev.location || ev.title,
-                  category: ev.category || "景點",
-                  note: "",
-                  suggestedNotes: ev.suggestedNotes || "",
-                  lat: ev.lat || 31.2304,
-                  lng: ev.lng || 121.4737,
-                  photo: "",
-                  updatedAt: Date.now()
-                });
-              });
-              if (activeDay.value === 'todo') activeDay.value = targetDay;
-              aiInput.value = "";
-              saveToLocalStorage();
-              triggerToast("✨ AI 智慧排程與避雷攻略已加入！", "success");
-              nextTick(() => initLeafletMap());
+            if (!activeKey) {
+              aiStatus.value = "nokey";
+              const offlineJson = await smartLocalSemanticParser(rawQuery, true);
+              const parsed = parseJsonFromAiText(offlineJson);
+              aiPreviewEngine.value = "offline";
+              aiPreviewModel.value = "";
+              aiPreviewError.value = "尚未設定 Gemini API 金鑰！目前僅使用離線規則拆解，無法享有 AI 自動辨識座標與真實避雷攻略。";
+              aiPreviewNote.value = "您可先勾選下方拆解結果暫時加入，或點上方按鈕填入免費 API 金鑰啟用完整 Gemini AI。";
+              aiPreviewItems.value = (parsed.events || []).map(ev => ({
+                selected: true,
+                day: ev.day || defaultDay,
+                time: ev.time || "12:00",
+                title: ev.title,
+                location: ev.location || ev.title,
+                category: ev.category || "景點",
+                suggestedNotes: ev.suggestedNotes || "",
+                suggestedSources: [],
+                lat: ev.lat || 25.0330,
+                lng: ev.lng || 121.5654
+              }));
+              showAiPreviewModal.value = true;
+              triggerToast("⚠️ 尚未填入 Gemini API 金鑰，已改用離線拆解預覽", "info");
+              return;
             }
-          } catch (e) {
-            triggerToast("AI 排程解析異常，請稍後重試", "error");
+
+            const systemPrompt = `你是精通全球自由行的繁體中文旅遊管家 AI。請將使用者輸入自動拆解成多個獨立行程，回傳嚴格 JSON。
+規則：
+1. 每個獨立景點、餐廳、交通或住宿都必須拆成獨立一筆 event，不可合併成一筆。
+2. 判斷跨天數（如「第二天」「Day 2」）填入 day (正整數)，未指定則填預設 Day ${defaultDay}。
+3. 必須推算精確真實經緯度 (lat, lng)，並參考旅程主題「${tripTitle.value}」確認所屬城市，絕不可亂猜台北座標。
+4. 推算合理且不衝突的 time (24小時制 HH:MM)。
+5. category 只能從 '景點', '餐飲', '交通', '住宿', '活動' 中選擇。
+6. suggestedNotes 請寫 55 字內具體實用的【避雷防坑指南】（例如星期幾閉館、預約門檻、排隊/交通/點燈時間避雷），並對照各日實際星期幾：${dateLines}。
+7. note 請簡短補充整體排程建議或跨日提醒。`;
+
+            const prompt = `旅程主題：${tripTitle.value}\n預設天數：Day ${defaultDay}\n各日日期：${dateLines}\n既有行程：${existingSummary}\n拆解模式：${mode === "longtext" ? "長文攻略多日拆解" : "快速排程"}\n\n使用者輸入：\n"""\n${rawQuery}\n"""`;
+
+            const payload = {
+              contents: [{ parts: [{ text: prompt }] }],
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              generationConfig: {
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    summaryNote: { type: "STRING" },
+                    events: {
+                      type: "ARRAY",
+                      items: {
+                        type: "OBJECT",
+                        properties: {
+                          day: { type: "INTEGER" },
+                          time: { type: "STRING" },
+                          title: { type: "STRING" },
+                          location: { type: "STRING" },
+                          category: { type: "STRING" },
+                          suggestedNotes: { type: "STRING" },
+                          lat: { type: "NUMBER" },
+                          lng: { type: "NUMBER" }
+                        },
+                        required: ["title", "category", "time", "location"]
+                      }
+                    }
+                  },
+                  required: ["events"]
+                }
+              }
+            };
+
+            const res = await invokeGeminiEndpoint(activeKey, payload);
+            const parsed = parseJsonFromAiText(res.text);
+            const list = Array.isArray(parsed) ? parsed : (parsed.events || []);
+
+            if (list.length === 0) {
+              triggerToast("Gemini 未辨識出明確景點，請補充地名或行程內容再試！", "info");
+              return;
+            }
+
+            aiPreviewEngine.value = "gemini";
+            aiPreviewModel.value = res.model;
+            aiPreviewError.value = "";
+            aiPreviewNote.value = parsed.summaryNote || "";
+            aiPreviewItems.value = list.map(ev => ({
+              selected: true,
+              day: Math.max(1, parseInt(ev.day, 10) || defaultDay),
+              time: /^\d{2}:\d{2}$/.test(ev.time) ? ev.time : "12:00",
+              title: ev.title,
+              location: ev.location || ev.title,
+              category: ["景點", "餐飲", "交通", "住宿", "活動"].includes(ev.category) ? ev.category : "景點",
+              suggestedNotes: ev.suggestedNotes || "",
+              suggestedSources: [],
+              lat: Number(ev.lat) || 25.0330,
+              lng: Number(ev.lng) || 121.5654
+            }));
+            showAiPreviewModal.value = true;
+            triggerToast(`🟢 Gemini 已自動分辨 ${aiPreviewItems.value.length} 筆行程！`, "success");
+          } catch (err) {
+            const offlineJson = await smartLocalSemanticParser(rawQuery, true);
+            const fallbackParsed = parseJsonFromAiText(offlineJson);
+            aiPreviewEngine.value = "offline";
+            aiPreviewModel.value = "";
+            aiPreviewError.value = err.message || "Gemini API 呼叫失敗";
+            aiPreviewNote.value = "以上已先以離線規則替你拆解暫存，修正金鑰後即可重新啟用 Gemini。";
+            aiPreviewItems.value = (fallbackParsed.events || []).map(ev => ({
+              selected: true,
+              day: ev.day || defaultDay,
+              time: ev.time || "12:00",
+              title: ev.title,
+              location: ev.location || ev.title,
+              category: ev.category || "景點",
+              suggestedNotes: ev.suggestedNotes || "",
+              suggestedSources: [],
+              lat: ev.lat || 25.0330,
+              lng: ev.lng || 121.5654
+            }));
+            showAiPreviewModal.value = true;
+            triggerToast(`❌ Gemini 失敗：${err.message}`, "error");
           } finally {
             aiLoading.value = false;
           }
         };
 
-        const fetchSingleEventAISuggestion = async (eventObj) => {
-          if (singleAiLoading.value) return;
+        // AI 快速排程與智慧避雷
+        const parseAI = async () => {
+          const rawQuery = aiInput.value.trim();
+          if (!rawQuery) {
+            triggerToast("請先輸入想排的行程（例如：早上外灘、中午小楊生煎）！", "info");
+            return;
+          }
+          await runStructuredAiItineraryParse(rawQuery, "quick");
+        };
+
+        const openLongTextModal = () => {
+          showLongTextModal.value = true;
+        };
+
+        const fillLongTextExample = () => {
+          aiLongTextInput.value = "Day 1 早上10點到武康路Citywalk喝咖啡，中午去吃小楊生煎，下午逛豫園和城隍廟，傍晚去外灘看萬國建築與夜景\nDay 2 早上南京東路步行街，下午上海博物館東館，晚上新天地吃晚餐";
+        };
+
+        const parseLongTextAI = async () => {
+          const raw = aiLongTextInput.value.trim();
+          if (!raw) return;
+          showLongTextModal.value = false;
+          await runStructuredAiItineraryParse(raw, "longtext");
+        };
+
+        const suggestNearbyWithAI = async () => {
+          const activeKey = cleanGeminiKey(geminiApiKey.value);
+          if (!activeKey) {
+            triggerToast("⚠️ 請先設定 Gemini API 金鑰才能使用 AI 順路推薦！", "error");
+            openAiSettings();
+            return;
+          }
+          const targetDay = (activeDay.value === 'todo' || activeDay.value === 'all') ? 1 : activeDay.value;
+          const dateInfo = getDayDateAndWeekday(targetDay);
+          const existingTitles = events.value.map(e => e.title).join("、") || "無";
+          const daySpots = events.value.filter(e => e.day === targetDay).map(e => `${e.time} ${e.title} (${e.location})`).join("、") || "尚未安排";
+
+          aiSuggestLoading.value = true;
+          try {
+            const systemPrompt = `你是精通當地動線的繁體中文旅遊達人。請根據旅程主題與既有行程，推薦 3 個「不重複、順路、且適合該星期幾營業」的景點或在地美食，回傳嚴格 JSON。`;
+            const prompt = `旅程主題：${tripTitle.value}\n目標天數：Day ${targetDay} (${dateInfo.dateStr} ${dateInfo.weekday})\n當日既有行程：${daySpots}\n全趟已出現地點（請勿重複）：${existingTitles}\n請推薦 3 個順路景點或餐廳，包含精確座標、建議插入時間與 50 字內避雷防坑建議。`;
+            const res = await invokeGeminiEndpoint(activeKey, {
+              contents: [{ parts: [{ text: prompt }] }],
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              generationConfig: {
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    summaryNote: { type: "STRING" },
+                    events: {
+                      type: "ARRAY",
+                      items: {
+                        type: "OBJECT",
+                        properties: {
+                          time: { type: "STRING" },
+                          title: { type: "STRING" },
+                          location: { type: "STRING" },
+                          category: { type: "STRING" },
+                          suggestedNotes: { type: "STRING" },
+                          lat: { type: "NUMBER" },
+                          lng: { type: "NUMBER" }
+                        },
+                        required: ["title", "category", "time", "location"]
+                      }
+                    }
+                  },
+                  required: ["events"]
+                }
+              }
+            });
+            const parsed = parseJsonFromAiText(res.text);
+            aiPreviewEngine.value = "gemini";
+            aiPreviewModel.value = res.model;
+            aiPreviewError.value = "";
+            aiPreviewNote.value = parsed.summaryNote || `已依 ${tripTitle.value} Day ${targetDay} (${dateInfo.weekday}) 推薦順路地點。`;
+            aiPreviewItems.value = (parsed.events || []).map(ev => ({
+              selected: true,
+              day: targetDay,
+              time: /^\d{2}:\d{2}$/.test(ev.time) ? ev.time : "15:00",
+              title: ev.title,
+              location: ev.location || ev.title,
+              category: ["景點", "餐飲", "交通", "住宿", "活動"].includes(ev.category) ? ev.category : "景點",
+              suggestedNotes: ev.suggestedNotes || "",
+              suggestedSources: [],
+              lat: Number(ev.lat) || 25.0330,
+              lng: Number(ev.lng) || 121.5654
+            }));
+            showAiPreviewModal.value = true;
+          } catch (err) {
+            triggerToast(`❌ AI 順路推薦失敗：${err.message}`, "error");
+          } finally {
+            aiSuggestLoading.value = false;
+          }
+        };
+
+        const runAiItineraryAudit = async () => {
+          const activeKey = cleanGeminiKey(geminiApiKey.value);
+          if (!activeKey) {
+            triggerToast("⚠️ 請先設定 Gemini API 金鑰才能執行 AI 避雷健檢！", "error");
+            openAiSettings();
+            return;
+          }
+          if (events.value.length === 0) {
+            triggerToast("請先新增至少 1 個行程再進行健檢！", "info");
+            return;
+          }
+
+          showAiAuditModal.value = true;
+          aiAuditLoading.value = true;
+          aiAuditResult.value = null;
+          try {
+            const itineraryText = [...events.value]
+              .sort((a, b) => (a.day - b.day) || a.time.localeCompare(b.time))
+              .map(e => {
+                const info = getDayDateAndWeekday(e.day);
+                return `Day ${e.day} (${info.dateStr} ${info.weekday}) ${e.time} [${e.category}] ${e.title} @ ${e.location}`;
+              })
+              .join("\n");
+
+            const systemPrompt = `你是嚴謹的旅遊避雷健檢師。請特別檢查：1) 實際星期幾是否撞上週一博物館/景點公休 2) 同日動線折返跑或停留過短 3) 缺少午晚餐安排 4) 預約與排隊風險。請以繁體中文輸出嚴格 JSON。`;
+            const res = await invokeGeminiEndpoint(activeKey, {
+              contents: [{ parts: [{ text: `旅程：${tripTitle.value}\n行程如下：\n${itineraryText}` }] }],
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              generationConfig: {
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    score: { type: "INTEGER" },
+                    summary: { type: "STRING" },
+                    warnings: {
+                      type: "ARRAY",
+                      items: {
+                        type: "OBJECT",
+                        properties: {
+                          severity: { type: "STRING" },
+                          day: { type: "INTEGER" },
+                          title: { type: "STRING" },
+                          issue: { type: "STRING" },
+                          suggestion: { type: "STRING" }
+                        },
+                        required: ["severity", "title", "issue"]
+                      }
+                    }
+                  },
+                  required: ["score", "summary", "warnings"]
+                }
+              }
+            });
+            aiAuditResult.value = parseJsonFromAiText(res.text);
+          } catch (err) {
+            showAiAuditModal.value = false;
+            triggerToast(`❌ 避雷健檢失敗：${err.message}`, "error");
+          } finally {
+            aiAuditLoading.value = false;
+          }
+        };
+
+        const batchFillMissingAiNotes = async () => {
+          const targets = events.value.filter(e => !e.suggestedNotes || !e.suggestedNotes.trim());
+          if (targets.length === 0) {
+            triggerToast("所有行程都已經有 AI 避雷攻略囉！", "success");
+            return;
+          }
+          aiBatchFillLoading.value = true;
+          let successCount = 0;
+          try {
+            for (let i = 0; i < targets.length; i++) {
+              aiBatchFillProgress.value = `${i + 1}/${targets.length}`;
+              const ok = await fetchSingleEventAISuggestion(targets[i], true);
+              if (ok) successCount++;
+              await new Promise(r => setTimeout(r, 350));
+            }
+            triggerToast(`✅ 已為 ${successCount}/${targets.length} 個景點補齊聯網避雷攻略！`, "success");
+          } finally {
+            aiBatchFillLoading.value = false;
+            aiBatchFillProgress.value = "";
+          }
+        };
+
+        const fetchSingleEventAISuggestion = async (eventObj, silent = false) => {
+          if (!silent && singleAiLoading.value) return false;
+          const activeKey = cleanGeminiKey(geminiApiKey.value);
+          if (!activeKey) {
+            if (!silent) {
+              triggerToast("⚠️ 請先填入 Gemini API 金鑰才能生成真實聯網避雷攻略！", "error");
+              openAiSettings();
+            }
+            return false;
+          }
           singleAiLoading.value = eventObj.id;
           try {
-            const systemPrompt = "你是一位精通旅遊與在地消費的AI管家。請針對給定的景點，提供一句40字以內、精準實用的【AI 避雷防坑指南】。直接輸出指南內容，不需任何前言。";
-            const prompt = `景點名稱: ${eventObj.title}, 地址定位: ${eventObj.location || eventObj.title}`;
-            const result = await callGeminiWithBackoff(prompt, systemPrompt, false, eventObj.title);
-            eventObj.suggestedNotes = result.trim();
+            const info = getDayDateAndWeekday(eventObj.day);
+            const systemPrompt = "你是精通全球自由行的繁體中文旅遊避雷管家。請針對給定景點與造訪星期，提供 60 字以內精準實用的【避雷防坑指南】（務必涵蓋休館日/預約門檻/排隊尖峰/交通陷阱）。直接輸出內容，不需前言或項目符號。";
+            const prompt = `旅程城市/主題：${tripTitle.value}\n造訪日期：${info.dateStr} (${info.weekday})\n分類：${eventObj.category}\n景點名稱：${eventObj.title}\n地址定位：${eventObj.location || eventObj.title}`;
+            const res = await invokeGeminiEndpoint(
+              activeKey,
+              {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+              },
+              { useSearchGrounding: true }
+            );
+            eventObj.suggestedNotes = res.text.trim();
+            eventObj.suggestedSources = res.sources || [];
             eventObj.updatedAt = Date.now();
             saveToLocalStorage();
-            triggerToast(`已為「${eventObj.title}」生成 AI 旅遊攻略！`, "success");
-          } catch (e) {
-            triggerToast("攻略生成失敗", "error");
+            if (!silent) {
+              const tag = eventObj.suggestedSources.length > 0 ? "（已聯網查證）" : "";
+              triggerToast(`✅ 已為「${eventObj.title}」更新避雷攻略${tag}！`, "success");
+            }
+            return true;
+          } catch (err) {
+            if (!silent) triggerToast(`❌ 避雷攻略失敗：${err.message}`, "error");
+            return false;
           } finally {
             singleAiLoading.value = null;
           }
@@ -2936,7 +3799,7 @@
 
           smartSortLoading.value = true;
           try {
-            const activeKey = (geminiApiKey.value || "").trim();
+            const activeKey = cleanGeminiKey(geminiApiKey.value);
             let aiApplied = false;
 
             if (activeKey) {
@@ -2950,47 +3813,46 @@
                   lng: e.lng,
                   currentTime: e.time
                 }));
-                const systemPrompt = `你是一位精通旅遊動線與地理空間規劃的AI專家。請根據提供的當天行程列表（含景點名稱、分類、經緯度座標），規劃出最順路（不走回頭路、總移動距離最短）且符合人類作息的合理遊玩順序與建議抵達時間（HH:MM）。
+                const systemPrompt = `你是精通旅遊動線與地理空間規劃的 AI 專家。請根據提供的當天行程列表（含景點名稱、分類、經緯度座標），規劃出最順路（不走回頭路、總移動距離最短）且符合人類作息的順序與建議抵達時間（HH:MM）。
 規則：
-1. '餐飲' 類優先安排在午餐時段 (11:30~13:30) 或晚餐時段 (17:30~20:00)。
-2. '住宿' 類若為退房/寄放行李安排在上午，若為入住或返回休息則安排在行程尾聲。
-3. 依經緯度距離排列相鄰景點，避免東西南北折返跑。
-請只回傳純 JSON 陣列格式：[{"id": "原事件id", "time": "HH:MM"}]，不要包含任何 Markdown 標記或多餘文字。`;
+1. '餐飲' 類優先安排在午餐 (11:30~13:30) 或晚餐 (17:30~20:00)。
+2. '住宿' 類若為退房/寄放排在上午，若為入住排在行程尾聲。
+3. 依經緯度距離排列相鄰景點。
+請只回傳純 JSON 陣列格式：[{"id": "原事件id", "time": "HH:MM"}]。`;
 
                 const prompt = `請為 Day ${targetDay} 的以下行程重新規劃最順路的順序與時間：\n${JSON.stringify(compactList)}`;
-                const resData = await invokeGeminiEndpoint(activeKey, {
+                const res = await invokeGeminiEndpoint(activeKey, {
                   contents: [{ parts: [{ text: prompt }] }],
-                  systemInstruction: { parts: [{ text: systemPrompt }] }
+                  systemInstruction: { parts: [{ text: systemPrompt }] },
+                  generationConfig: { responseMimeType: "application/json" }
                 });
-                const rawText = resData.candidates?.[0]?.content?.parts?.[0]?.text || "";
-                const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-                if (jsonMatch) {
-                  const sortedPlan = JSON.parse(jsonMatch[0]);
-                  if (Array.isArray(sortedPlan) && sortedPlan.length === dayEvents.length) {
-                    const eventMap = new Map(dayEvents.map(e => [e.id, e]));
-                    let validCount = 0;
-                    sortedPlan.forEach(item => {
-                      const targetEv = eventMap.get(item.id);
-                      if (targetEv && /^\d{2}:\d{2}$/.test(item.time)) {
-                        targetEv.time = item.time;
-                        targetEv.updatedAt = Date.now();
-                        validCount++;
-                      }
-                    });
-                    if (validCount === dayEvents.length) {
-                      aiApplied = true;
-                      triggerToast(`✨ Gemini AI 已依地理動線與用餐時段完成 Day ${targetDay} 順路排程！`, "success");
+                const sortedPlan = parseJsonFromAiText(res.text);
+                if (Array.isArray(sortedPlan) && sortedPlan.length === dayEvents.length) {
+                  const eventMap = new Map(dayEvents.map(e => [e.id, e]));
+                  let validCount = 0;
+                  sortedPlan.forEach(item => {
+                    const targetEv = eventMap.get(item.id);
+                    if (targetEv && /^\d{2}:\d{2}$/.test(item.time)) {
+                      targetEv.time = item.time;
+                      targetEv.updatedAt = Date.now();
+                      validCount++;
                     }
+                  });
+                  if (validCount === dayEvents.length) {
+                    aiApplied = true;
+                    triggerToast(`✨ Gemini (${res.model}) 已完成 Day ${targetDay} 順路排程！`, "success");
                   }
                 }
               } catch (aiErr) {
-                console.warn("AI 排序呼叫失敗，切換至地理最近鄰演算法:", aiErr);
+                triggerToast(`⚠️ AI 排序失敗（${aiErr.message}），已改用地理距離演算法`, "error");
               }
             }
 
             if (!aiApplied) {
               runHeuristicRouteSort(dayEvents);
-              triggerToast(`🧭 已透過地理距離與作息演算法完成 Day ${targetDay} 順路排序！`, "success");
+              if (!activeKey) {
+                triggerToast(`🧭 未設定金鑰，已透過地理距離演算法完成 Day ${targetDay} 順路排序！`, "info");
+              }
             }
 
             saveToLocalStorage();
@@ -3804,7 +4666,11 @@
           showTripHub, currentTripId, newTripForm, combinedTripList, openTripHub, closeTripHub, createNewTrip, selectAndLoadTrip, deleteTripRecord, fetchCloudTripList,
           tripTitle, flightRoute, companions, showCompanionModal, newCompanionName, addCompanion, removeCompanion,
           daysCount, activeDay, currentTab, startDate, todos, newTodo, importPackingTemplate, shoppingList, newShopItem, events,
-          editingTimeId, tempHours, tempMinutes, hoursList, minutesList, showEventModal, showCloudDashboard, geminiApiKey, testGeminiConnection, appsScriptUrl, autoSyncToGas, gasLoading,
+          editingTimeId, tempHours, tempMinutes, hoursList, minutesList, showEventModal, showCloudDashboard, geminiApiKey, selectedGeminiModel, aiActiveModel, aiStatus, aiLastError, aiEngineBadgeText, aiEngineBadgeClass, onGeminiKeyInput, openAiSettings, testGeminiConnection, appsScriptUrl, autoSyncToGas, gasLoading,
+          showAiPreviewModal, aiPreviewEngine, aiPreviewModel, aiPreviewError, aiPreviewNote, aiPreviewItems, isPossibleDuplicate, closeAiPreviewModal, confirmAddAiPreview,
+          showLongTextModal, aiLongTextInput, openLongTextModal, fillLongTextExample, parseLongTextAI,
+          showAiAuditModal, aiAuditLoading, aiAuditResult, aiBatchFillLoading, aiBatchFillProgress, runAiItineraryAudit, batchFillMissingAiNotes,
+          aiSuggestLoading, suggestNearbyWithAI,
           newEvent, geoLoading, geocodeNewEventLocation, mapTileStyle, toggleMapTileStyle, isMapExpanded, toggleMapExpand, focusedEventId, focusEventOnMap,
           mapSearchQuery, mapSearchLoading, mapSearchResults, searchPlacesOnMap, searchNearbyEvent, previewSearchPlace, clearMapSearch, addSearchResultToItinerary,
           setTransitMode, getLegEstimate, getLegRouteUrl,
